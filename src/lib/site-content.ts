@@ -3,6 +3,44 @@
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+// ---------------------------------------------------------------------------
+// Page-level block cache — collapses N per-block queries into 1 per page/hour
+// ---------------------------------------------------------------------------
+interface CachedBlock { value: string | null; styles: Record<string, unknown> | null; hidden: boolean }
+const blockCache = new Map<string, { data: Record<string, CachedBlock>; ts: number }>();
+const pendingFetches = new Map<string, Promise<Record<string, CachedBlock>>>();
+const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+export function invalidatePageCache(pageSlug: string) {
+  blockCache.delete(pageSlug);
+}
+
+export async function fetchPageBlocks(pageSlug: string): Promise<Record<string, CachedBlock>> {
+  const cached = blockCache.get(pageSlug);
+  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
+
+  const existing = pendingFetches.get(pageSlug);
+  if (existing) return existing;
+
+  const promise = Promise.resolve(
+    createClient()
+      .from("fl_site_blocks")
+      .select("block_key, value, styles, hidden")
+      .eq("page_slug", pageSlug)
+  ).then(({ data }) => {
+    const map: Record<string, CachedBlock> = {};
+    (data ?? []).forEach((r: { block_key: string; value: string | null; styles: unknown; hidden: boolean }) => {
+      map[r.block_key] = { value: r.value, styles: r.styles as Record<string, unknown> ?? null, hidden: !!r.hidden };
+    });
+    blockCache.set(pageSlug, { data: map, ts: Date.now() });
+    pendingFetches.delete(pageSlug);
+    return map;
+  });
+
+  pendingFetches.set(pageSlug, promise);
+  return promise;
+}
+
 export interface SiteBlock {
   id: string;
   page_slug: string;
