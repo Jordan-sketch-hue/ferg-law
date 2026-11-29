@@ -1304,12 +1304,13 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
                 {l.message && <div style={{ fontSize: ".76rem", color: MUTED, marginBottom: 8, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as React.CSSProperties["WebkitBoxOrient"] }}>{l.message}</div>}
                 <div style={{ fontSize: ".7rem", color: MUTED, marginBottom: 10 }}>{fmtDate(l.created_at)}</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
-                  {l.email && <button type="button" onClick={() => setComposing(l)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>Email</button>}
-                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={S.waBtn}>WhatsApp</a>}
-                  {l.status === "new" && <button type="button" onClick={() => onStatus(l.id, "contacted")} style={{ ...S.waBtn, background: "rgba(47,122,82,.12)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.25)" }}>Contacted</button>}
-                  <button type="button" onClick={() => onDelete(l.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>Archive</button>
-                  <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.12)", color: "#0c503c", border: "1px solid rgba(12,80,60,.25)" }}>Convert to Client</button>
-                  {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
+                  {l.email && <button type="button" onClick={() => setComposing(l)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c", fontWeight: 700 }}>Email</button>}
+                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={{ ...S.waBtn, fontWeight: 700 }}>WhatsApp</a>}
+                  {l.status === "new" && <button type="button" onClick={() => onStatus(l.id, "contacted")} style={{ ...S.waBtn, background: "rgba(47,122,82,.12)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.25)", gridColumn: "span 2" }}>✓ Contacted</button>}
+                  <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.18)", color: "#0c503c", border: "1px solid rgba(12,80,60,.3)", fontWeight: 700, gridColumn: "span 2" }}>Convert to Client</button>
+                  <div style={{ gridColumn: "span 2", height: 1, background: "rgba(18,16,12,.07)", margin: "2px 0" }} />
+                  <button type="button" onClick={() => onDelete(l.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", fontSize: ".74rem" }}>Archive</button>
+                  {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.12)", color: "#7a1515", border: "1px solid rgba(162,59,59,.3)", fontWeight: 700 }}>Delete Record</button>}
                 </div>
               </div>
             );
@@ -1335,24 +1336,25 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                       {l.email && (
                         <button type="button" onClick={() => setComposing(l)}
-                          style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>
+                          style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c", fontWeight: 700 }}>
                           Email
                         </button>
                       )}
-                      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={S.waBtn}>WhatsApp</a>}
+                      {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={{ ...S.waBtn, fontWeight: 700 }}>WhatsApp</a>}
                       {l.status === "new" && (
                         <button type="button" onClick={() => onStatus(l.id, "contacted")}
-                          style={{ ...S.waBtn, background: "rgba(47,122,82,.12)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.25)" }}>
+                          style={{ ...S.waBtn, background: "rgba(47,122,82,.12)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.25)", gridColumn: "span 2" }}>
                           ✓ Contacted
                         </button>
                       )}
                       {!l.email && !wa && l.status !== "new" && <span style={S.muted}>—</span>}
+                      <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.18)", color: "#0c503c", border: "1px solid rgba(12,80,60,.3)", fontWeight: 700, gridColumn: "span 2" }}>Convert to Client</button>
+                      <div style={{ gridColumn: "span 2", height: 1, background: "rgba(18,16,12,.07)", margin: "2px 0" }} />
                       <button type="button" onClick={() => onDelete(l.id)}
-                        style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
+                        style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", fontSize: ".74rem" }}>
                         Archive
                       </button>
-                      <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.12)", color: "#0c503c", border: "1px solid rgba(12,80,60,.25)" }}>Convert to Client</button>
-                      {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
+                      {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.12)", color: "#7a1515", border: "1px solid rgba(162,59,59,.3)", fontWeight: 700 }}>Delete Record</button>}
                     </div>
                   </Td>
                 </tr>
@@ -1636,9 +1638,9 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
                     <button type="button" onClick={() => setAttentionAppt(a)} style={{ padding: 0, border: "none", background: "none", cursor: "pointer" }}><AttentionBadge status={attn} /></button>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
-                    {a.email && <button type="button" onClick={() => setComposing(a)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>Email</button>}
+                    {a.email && <button type="button" onClick={() => setComposing(a)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c", fontWeight: 700 }}>Email</button>}
                     {a.email && a.status === "confirmed" && <button type="button" onClick={() => void sendMeetingLink(a)} disabled={linkSending === a.id} style={{ ...S.waBtn, background: "rgba(16,42,30,.1)", color: GREEN, opacity: linkSending === a.id ? 0.6 : 1 }}>{linkSending === a.id ? "Sending…" : "Meeting link"}</button>}
-                    {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && <button type="button" onClick={() => onCancel(a.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>Cancel</button>}
+                    {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && <button type="button" onClick={() => onCancel(a.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", gridColumn: "span 2", fontSize: ".74rem" }}>Cancel</button>}
                     {a.email && <button type="button" onClick={() => setPurgeTarget({ email: a.email!, name: a.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
                     {linkResult[a.id] && <span style={{ fontSize: ".72rem", color: linkResult[a.id].ok ? "#2f7a52" : "#a23b3b" }}>{linkResult[a.id].msg}</span>}
                   </div>
@@ -1687,7 +1689,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
                         )}
                         {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && (
                           <button type="button" onClick={() => onCancel(a.id)}
-                            style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
+                            style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", gridColumn: "span 2", fontSize: ".74rem" }}>
                             Cancel
                           </button>
                         )}
@@ -1854,8 +1856,8 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
                               );
                             })()}
                             <button type="button" onClick={() => onDelete(c.id)}
-                              style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
-                              Archive
+                              style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", gridColumn: "span 2", fontSize: ".74rem" }}>
+                              Archive Client
                             </button>
                           </div>
                         </Td>
@@ -4036,7 +4038,7 @@ function InvitesPanel({ invites, loading, onCreate, onDeactivate, onDelete }: {
                             </button>
                           )}
                           <button type="button" onClick={() => onDelete(iv.code)}
-                            style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
+                            style={{ ...S.waBtn, background: "rgba(162,59,59,.07)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.18)", gridColumn: "span 2", fontSize: ".74rem" }}>
                             Delete
                           </button>
                         </div>
