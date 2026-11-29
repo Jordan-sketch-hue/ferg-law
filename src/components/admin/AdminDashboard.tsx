@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * Consultation CRM — the Ferguson Law back office.
@@ -1305,13 +1305,13 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
                 {l.service && <div style={{ fontSize: ".78rem", color: INK, marginBottom: 4 }}>{l.service} <SourceBadge source={l.source} /></div>}
                 {l.message && <div style={{ fontSize: ".76rem", color: MUTED, marginBottom: 8, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as React.CSSProperties["WebkitBoxOrient"] }}>{l.message}</div>}
                 <div style={{ fontSize: ".7rem", color: MUTED, marginBottom: 10 }}>{fmtDate(l.created_at)}</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                   {l.email && <button type="button" onClick={() => setComposing(l)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>Email</button>}
                   {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={S.waBtn}>WhatsApp</a>}
                   {l.status === "new" && <button type="button" onClick={() => onStatus(l.id, "contacted")} style={{ ...S.waBtn, background: "rgba(47,122,82,.12)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.25)" }}>Contacted</button>}
-                  <button type="button" onClick={() => onDelete(l.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>Archive</button>
+                  <button type="button" onClick={() => onDelete(l.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>Archive</button>
                   <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.12)", color: "#0c503c", border: "1px solid rgba(12,80,60,.25)" }}>Convert to Client</button>
-                  {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "#c0392b", color: "#fff", border: "none" }}>Delete Record</button>}
+                  {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
                 </div>
               </div>
             );
@@ -1334,7 +1334,7 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
                   <Td><div style={S.msgCell} title={l.message ?? ""}>{l.message || "—"}</div></Td>
                   <Td><StatusSelect value={l.status} options={LEAD_STATUSES} onChange={(v) => onStatus(l.id, v)} /></Td>
                   <Td>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                       {l.email && (
                         <button type="button" onClick={() => setComposing(l)}
                           style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>
@@ -1350,11 +1350,11 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
                       )}
                       {!l.email && !wa && l.status !== "new" && <span style={S.muted}>—</span>}
                       <button type="button" onClick={() => onDelete(l.id)}
-                        style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>
+                        style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
                         Archive
                       </button>
                       <button type="button" onClick={() => onConvert(l.id)} style={{ ...S.waBtn, background: "rgba(12,80,60,.12)", color: "#0c503c", border: "1px solid rgba(12,80,60,.25)" }}>Convert to Client</button>
-                      {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "#c0392b", color: "#fff", border: "none", fontWeight: 700 }}>Delete Record</button>}
+                      {l.email && <button type="button" onClick={() => setPurgeTarget({ email: l.email!, name: l.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
                     </div>
                   </Td>
                 </tr>
@@ -1594,7 +1594,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
           {BOOKING_FILTERS.map((f) => (
             <button key={f.key} type="button" onClick={() => setFilter(f.key)}
               style={{ fontSize: ".76rem", fontWeight: 600, padding: "5px 12px", borderRadius: 999, cursor: "pointer",
@@ -1634,14 +1634,14 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
                   </div>
                   {a.service && <div style={{ fontSize: ".8rem", color: INK, marginBottom: 4 }}>{a.service}</div>}
                   {(a.email || a.phone) && (<div style={{ fontSize: ".78rem", color: MUTED, marginBottom: 6 }}>{a.email && <div>{a.email}</div>}{a.phone && <div>{a.phone}</div>}</div>)}
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 4 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, alignItems: "center", marginBottom: 4 }}>
                     <button type="button" onClick={() => setAttentionAppt(a)} style={{ padding: 0, border: "none", background: "none", cursor: "pointer" }}><AttentionBadge status={attn} /></button>
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                     {a.email && <button type="button" onClick={() => setComposing(a)} style={{ ...S.waBtn, background: "#c9a86a", color: "#10211c" }}>Email</button>}
                     {a.email && a.status === "confirmed" && <button type="button" onClick={() => void sendMeetingLink(a)} disabled={linkSending === a.id} style={{ ...S.waBtn, background: "rgba(16,42,30,.1)", color: GREEN, opacity: linkSending === a.id ? 0.6 : 1 }}>{linkSending === a.id ? "Sending…" : "Meeting link"}</button>}
-                    {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && <button type="button" onClick={() => onCancel(a.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>Cancel</button>}
-                    {a.email && <button type="button" onClick={() => setPurgeTarget({ email: a.email!, name: a.name, clientId: null })} style={{ ...S.waBtn, background: "#c0392b", color: "#fff", border: "none" }}>Delete Record</button>}
+                    {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && <button type="button" onClick={() => onCancel(a.id)} style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>Cancel</button>}
+                    {a.email && <button type="button" onClick={() => setPurgeTarget({ email: a.email!, name: a.name, clientId: null })} style={{ ...S.waBtn, background: "rgba(162,59,59,.18)", color: "#7a1515", border: "1px solid rgba(162,59,59,.4)", fontWeight: 700, gridColumn: "span 2" }}>Delete Record</button>}
                     {linkResult[a.id] && <span style={{ fontSize: ".72rem", color: linkResult[a.id].ok ? "#2f7a52" : "#a23b3b" }}>{linkResult[a.id].msg}</span>}
                   </div>
                 </div>
@@ -1667,8 +1667,8 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
                     </button>
                   </Td>
                   <Td>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flexDirection: "column" }}>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, flexDirection: "column" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                         <button type="button" onClick={() => setAttentionAppt(a)}
                           style={{ ...S.waBtn, background: "rgba(200,166,92,.18)", color: "#8a6a22" }}>
                           Attention
@@ -1689,7 +1689,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
                         )}
                         {(a.status === "pending" || a.status === "confirmed") && new Date(a.starts_at) > new Date() && (
                           <button type="button" onClick={() => onCancel(a.id)}
-                            style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>
+                            style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
                             Cancel
                           </button>
                         )}
@@ -1842,7 +1842,7 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
                           ) : <span style={S.muted}>—</span>}
                         </Td>
                         <Td>
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                             {c.email && (() => {
                               const alreadySent = !!c.portal_invited_at || !!inviteSent[c.id];
                               return (
@@ -1856,7 +1856,7 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
                               );
                             })()}
                             <button type="button" onClick={() => onDelete(c.id)}
-                              style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>
+                              style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
                               Archive
                             </button>
                           </div>
@@ -3552,7 +3552,7 @@ function InquiriesTab({ inquiries, token, onStatus }: {
               <Td><div style={S.msgCell} title={q.message ?? ""}>{q.message || "—"}</div></Td>
               <Td><StatusBadge status={q.status} /></Td>
               <Td>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                   {q.status !== "contacted" && (
                     <button type="button" onClick={() => void setStatus(q.id, "contacted")} disabled={busy === q.id}
                       style={{ ...S.waBtn, background: "rgba(47,122,82,.14)", color: "#2f7a52", border: "1px solid rgba(47,122,82,.3)" }}>
@@ -4030,7 +4030,7 @@ function InvitesPanel({ invites, loading, onCreate, onDeactivate, onDelete }: {
                       <Td><span style={{ ...S.statusBadge, ...(live ? { background: "rgba(47,122,82,.16)", color: "#2f7a52" } : { background: "rgba(18,16,12,.1)", color: MUTED }) }}>{live ? "live" : expired ? "expired" : spent ? "spent" : "off"}</span></Td>
                       <Td><button type="button" onClick={() => copy(iv.code)} style={S.waBtn}>{copied === iv.code ? "Copied ✓" : "Copy link"}</button></Td>
                       <Td>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
                           {iv.active && (
                             <button type="button" onClick={() => onDeactivate(iv.code)}
                               style={{ ...S.waBtn, background: "rgba(200,166,92,.15)", color: "#8a6a22", border: "1px solid rgba(200,166,92,.3)" }}>
@@ -4038,7 +4038,7 @@ function InvitesPanel({ invites, loading, onCreate, onDeactivate, onDelete }: {
                             </button>
                           )}
                           <button type="button" onClick={() => onDelete(iv.code)}
-                            style={{ ...S.waBtn, background: "rgba(162,59,59,.1)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)" }}>
+                            style={{ ...S.waBtn, background: "rgba(162,59,59,.08)", color: "#a23b3b", border: "1px solid rgba(162,59,59,.2)", gridColumn: "span 2" }}>
                             Delete
                           </button>
                         </div>
@@ -5995,7 +5995,7 @@ function MeetingRow({ meeting: m, token, onJoinIframe, onChange }: {
           <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: INK }}>{m.name ?? "Client"}</p>
           <p style={{ margin: "2px 0 0", fontSize: 12, color: MUTED }}>{m.service} · {when}</p>
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, alignItems: "center" }}>
           {m.meeting_url ? (
             m.meeting_provider === "daily" ? (
               <button onClick={() => onJoinIframe(m.meeting_url!)}
