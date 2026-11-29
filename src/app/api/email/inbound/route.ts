@@ -405,8 +405,8 @@ export async function POST(req: NextRequest) {
         : "";
       const emailAlert =
         `Ferguson Law — new email from ${fromName ? `${fromName} <${fromEmail}>` : fromEmail}\nSubject: ${cleanSubject}${attNote}\n\nAdmin inbox: https://ferguson-law.com/admin?tab=email`;
-      if (isOwenMailbox) void notifyOwenBusinessWA(emailAlert);
-      else void notifyJordanWA(emailAlert);
+      void notifyOwenBusinessWA(emailAlert);
+      void notifyJordanWA(emailAlert);
     }
 
     if (!isInternalSender && !spam) {
