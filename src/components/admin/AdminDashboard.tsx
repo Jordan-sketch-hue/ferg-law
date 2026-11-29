@@ -421,7 +421,7 @@ export default function AdminDashboard() {
 
   const fetchAll = useCallback(async (tok: string) => {
     const supabase = createClient();
-    const [leadsRes, apptsRes, convosRes, invitesRes, listingsRes, clientsRes, mattersRes, availRes] =
+    const [leadsRes, apptsRes, convosRes, invitesRes, listingsRes, clientsRes, mattersRes, availRes, emailsRes, inquiriesRes, binRes] =
       await Promise.all([
         supabase.rpc("fl_admin_leads", { p_token: tok }),
         supabase.rpc("fl_admin_appointments", { p_token: tok }),
@@ -431,12 +431,10 @@ export default function AdminDashboard() {
         supabase.rpc("fl_admin_clients", { p_token: tok }),
         supabase.rpc("fl_admin_cms_matters", { p_token: tok }),
         supabase.rpc("fl_admin_get_availability", { p_token: tok }),
+        supabase.rpc("fl_admin_emails", { p_token: tok }),
+        supabase.rpc("fl_admin_home_inquiries", { p_token: tok }),
+        supabase.rpc("fl_admin_get_recycle_bin", { p_token: tok }),
       ]);
-    const [emailsRes, inquiriesRes, binRes] = await Promise.all([
-      supabase.rpc("fl_admin_emails", { p_token: tok }),
-      supabase.rpc("fl_admin_home_inquiries", { p_token: tok }),
-      supabase.rpc("fl_admin_get_recycle_bin", { p_token: tok }),
-    ]);
     const firstError = leadsRes.error || apptsRes.error || convosRes.error ||
       invitesRes.error || listingsRes.error || null;
     return {
