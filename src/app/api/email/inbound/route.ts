@@ -405,7 +405,8 @@ export async function POST(req: NextRequest) {
         : "";
       const emailAlert =
         `Ferguson Law — new email from ${fromName ? `${fromName} <${fromEmail}>` : fromEmail}\nSubject: ${cleanSubject}${attNote}\n\nAdmin inbox: https://ferguson-law.com/admin?tab=email`;
-      void notifyOwenBusinessWA(emailAlert);
+      // Only alert Owen for emails to Ferguson Law domain — never personal inboxes
+      if (toEmail?.toLowerCase().endsWith("@fergusonlawja.com")) void notifyOwenBusinessWA(emailAlert);
       void notifyJordanWA(emailAlert);
     }
 
