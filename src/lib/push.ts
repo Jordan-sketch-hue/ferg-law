@@ -6,7 +6,7 @@
  * pushToClient  â€” targets one client by their auth.users.id
  */
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://ferguson-law.com";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://fergusonlawja.com";
 
 interface PushPayload {
   role?: "admin" | "client" | "partner";
