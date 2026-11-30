@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dispatches Case Management notifications to a client and any CC contacts
  * they have configured (realtor, family member, etc.). All sends are
  * best-effort — failures never block the underlying action.
@@ -35,7 +35,7 @@ interface MatterContext {
 }
 
 const WA_FOOTER =
-  "\n\n━━━━━━━━━━━━━━━━━\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_";
+  "\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_";
 
 async function loadMatterContext(matterId: string): Promise<MatterContext | null> {
   const supabase = createAdminClient();

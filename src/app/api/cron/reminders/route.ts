@@ -1,4 +1,4 @@
-﻿/**
+﻿﻿/**
  * GET /api/cron/reminders — automatic appointment reminders + attention alerts.
  *
  * Run on a schedule (Vercel Cron, every 15 min — see vercel.json). Each run:
@@ -149,7 +149,7 @@ export async function GET(req: NextRequest) {
             const waReminder =
               `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}` +
               (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-              `\n\nâ”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+              `\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
             const waSend = await sendWhatsAppText(clientPhone, waReminder);
             if (appointmentId) {
               const waStatus = "skipped" in waSend ? "skipped" : waSend.ok ? "sent" : "failed";

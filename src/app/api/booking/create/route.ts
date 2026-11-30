@@ -1,4 +1,4 @@
-/**
+﻿/**
  * POST /api/booking/create
  *
  * Body: { service, startsAt, firstName, lastName, email, phone, notes?,
@@ -237,7 +237,7 @@ export async function POST(req: NextRequest) {
         const waConf =
           `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}` +
           (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-          `\n\nRef: ${ref}\n\n━━━━━━━━━━━━━━━━━\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+          `\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
         void sendWhatsAppText(phone, waConf);
       }
       // Notify Owen (email + WhatsApp)
