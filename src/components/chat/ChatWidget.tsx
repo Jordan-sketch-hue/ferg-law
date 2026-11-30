@@ -220,13 +220,14 @@ export default function ChatWidget() {
   }, [open]);
 
 
-  // Measure sticky navbar height on mobile; exposes --fl-nav-h so CSS padding clears it.
+  // On mobile, hide the sticky navbar while chat is open — most reliable fix
+  // since z-index stacking contexts vary across browsers and device OS versions.
   useEffect(() => {
-    if (!open || typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
     if (window.innerWidth <= 480) {
-      const navH = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
-      document.documentElement.style.setProperty("--fl-nav-h", `${Math.ceil(navH)}px`);
+      document.body.classList.toggle("fl-chat-open", open);
     }
+    return () => { document.body.classList.remove("fl-chat-open"); };
   }, [open]);
   // Open via custom event (fired by ChatLink) — avoids Next.js router interference.
   useEffect(() => {

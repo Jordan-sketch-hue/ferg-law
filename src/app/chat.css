@@ -362,3 +362,11 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
   }
 }
 
+/* Mobile: hide sticky site header while chat is open so the close button
+   is never obscured — more reliable than z-index across all browser versions. */
+@media (max-width: 480px) {
+  body.fl-chat-open > header,
+  body.fl-chat-open header {
+    display: none !important;
+  }
+}
