@@ -220,13 +220,11 @@ export default function ChatWidget() {
   }, [open]);
 
 
-  // On mobile, hide the sticky navbar while chat is open — most reliable fix
-  // since z-index stacking contexts vary across browsers and device OS versions.
+  // Hide the sticky navbar while chat is open — CSS limits this to mobile via
+  // @media (max-width: 480px) so desktop layout is unaffected.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.innerWidth <= 480) {
-      document.body.classList.toggle("fl-chat-open", open);
-    }
+    document.body.classList.toggle("fl-chat-open", open);
     return () => { document.body.classList.remove("fl-chat-open"); };
   }, [open]);
   // Open via custom event (fired by ChatLink) — avoids Next.js router interference.
