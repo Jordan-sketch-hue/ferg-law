@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
     for (const m of unread) jordanLines.push(`  ${m.from_name || m.from_email || "Unknown sender"} - ${m.subject}`);
   }
 
-  jordanLines.push("", "Admin: https://ferguson-law.com/admin", "- J Supreme Tech");
+  jordanLines.push("", "Admin: https://fergusonlawja.com/admin", "- J Supreme Tech");
   const jordanMsg = jordanLines.join("\n");
 
   // --- Owen's bookings-only digest (his schedule, nothing from Jordan's inbox) ---
@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
       else owenLines.push(`    Ref: ${a.ref}`);
     }
   }
-  owenLines.push("", "Admin: https://ferguson-law.com/admin");
+  owenLines.push("", "Admin: https://fergusonlawja.com/admin");
   const owenMsg = owenLines.join("\n");
 
   const staffEmail = process.env.FERGUSON_STAFF_EMAIL || "contact@fergusonlawja.com";
