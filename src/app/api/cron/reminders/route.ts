@@ -137,14 +137,14 @@ export async function GET(req: NextRequest) {
         ];
         void notifyOwenBusinessWA(waLines.join("\n"));
 
-        // WA reminder to client
+        // WA reminder to client -- phone lives on appointments, not fl_clients
         if (row.email) {
-          const { data: clientRow } = await supabase
-            .from("fl_clients")
+          const { data: apptPhoneRow } = await supabase
+            .from("appointments")
             .select("phone")
-            .eq("email", row.email)
+            .eq("ref", row.ref)
             .maybeSingle();
-          const clientPhone = (clientRow?.phone as string | null) ?? null;
+          const clientPhone = (apptPhoneRow?.phone as string | null) ?? null;
           if (clientPhone) {
             const waReminder =
               `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}` +
@@ -270,3 +270,4 @@ export async function GET(req: NextRequest) {
 
   return Response.json({ ok: true, sent: result, attendanceAlerts, digestSent });
 }
+
