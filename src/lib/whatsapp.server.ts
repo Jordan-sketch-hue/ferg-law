@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Ferguson Law messages use the configured linked WhatsApp sender.
  * Recipient and message content are chosen by the calling business workflow.
  * Phone numbers are normalised to Baileys JID format before sending.
@@ -13,9 +13,10 @@ export type SendResult =
 function toJid(phone: string): string | null {
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 7) return null;
-  // JA numbers: 876XXXXXXX → 1876XXXXXXX
-  const e164 = digits.startsWith("1") ? digits : `1${digits}`;
-  return `${e164}@s.whatsapp.net`;
+  // Numbers <= 10 digits without a leading country code get +1 (JA 876/658, NANP 10-digit)
+  // Numbers already 11+ digits (international E.164 without +) are used as-is
+  const e164 = digits.length <= 10 && !digits.startsWith("1") ? "1" + digits : digits;
+  return e164 + "@s.whatsapp.net";
 }
 
 export async function sendWhatsAppText(to: string, text: string): Promise<SendResult> {
@@ -40,7 +41,7 @@ export async function sendWhatsAppText(to: string, text: string): Promise<SendRe
     return { skipped: true, reason: "recipient_invalid" };
   }
 
-  const sendUrl = botUrl.endsWith("/send") ? botUrl : `${botUrl}/send`;
+  const sendUrl = botUrl.endsWith("/send") ? botUrl : botUrl + "/send";
 
   try {
     const res = await fetch(sendUrl, {
@@ -50,7 +51,7 @@ export async function sendWhatsAppText(to: string, text: string): Promise<SendRe
     });
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
-      const error = `WA send ${res.status}: ${txt.slice(0, 200)}`;
+      const error = "WA send " + res.status + ": " + txt.slice(0, 200);
       console.error("[whatsapp] Ferguson Law send failed.", { status: res.status });
       return { ok: false, error };
     }
