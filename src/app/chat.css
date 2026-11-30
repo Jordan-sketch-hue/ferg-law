@@ -1,7 +1,7 @@
 /* ============================================================
-   Ferguson Law — chat widget styles (scoped to .fl-chat*)
+   Ferguson Law â€” chat widget styles (scoped to .fl-chat*)
    Imported from ChatWidget.tsx. Does not touch globals.css.
-   Reuses the brand tokens (--ink, --gold, --paper…) already
+   Reuses the brand tokens (--ink, --gold, --paperâ€¦) already
    defined on :root in globals.css.
    ============================================================ */
 
@@ -318,7 +318,7 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
 
 @media (max-width: 480px) {
   .fl-chat-panel {
-    /* Four-corner stretch — no height/width needed, no conflict with dvh */
+    /* Four-corner stretch â€” no height/width needed, no conflict with dvh */
     position: fixed;
     top: 0;
     right: 0;
@@ -363,10 +363,10 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
 }
 
 /* Mobile: hide sticky site header while chat is open so the close button
-   is never obscured — more reliable than z-index across all browser versions. */
+   is never obscured -- more reliable than z-index across all browser versions.
+   :not(.fl-chat-header) ensures the chat widget's own header is never hidden. */
 @media (max-width: 480px) {
-  body.fl-chat-open > header,
-  body.fl-chat-open header {
+  body.fl-chat-open header:not(.fl-chat-header) {
     display: none !important;
   }
 }
