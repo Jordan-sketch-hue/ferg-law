@@ -219,6 +219,15 @@ export default function ChatWidget() {
     return () => window.removeEventListener("keydown", onEsc);
   }, [open]);
 
+
+  // Measure sticky navbar height on mobile; exposes --fl-nav-h so CSS padding clears it.
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return;
+    if (window.innerWidth <= 480) {
+      const navH = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+      document.documentElement.style.setProperty("--fl-nav-h", `${Math.ceil(navH)}px`);
+    }
+  }, [open]);
   // Open via custom event (fired by ChatLink) — avoids Next.js router interference.
   useEffect(() => {
     const handler = () => setOpen(true);
