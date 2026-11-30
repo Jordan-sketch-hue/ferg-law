@@ -1,12 +1,12 @@
-/**
+﻿/**
  * Server-side push notification helpers.
- * All functions are best-effort — they never throw or block the caller.
+ * All functions are best-effort â€” they never throw or block the caller.
  *
- * pushToAdmins  — broadcasts to every subscribed admin device
- * pushToClient  — targets one client by their auth.users.id
+ * pushToAdmins  â€” broadcasts to every subscribed admin device
+ * pushToClient  â€” targets one client by their auth.users.id
  */
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://ferguson-law.vercel.app";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://ferguson-law.com";
 
 interface PushPayload {
   role?: "admin" | "client" | "partner";
@@ -27,7 +27,7 @@ async function send(payload: PushPayload): Promise<void> {
       body: JSON.stringify(payload),
     });
   } catch {
-    /* push is best-effort — never blocks callers */
+    /* push is best-effort â€” never blocks callers */
   }
 }
 
