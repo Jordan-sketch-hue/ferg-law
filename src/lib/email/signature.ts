@@ -2,11 +2,10 @@ export const FERGUSON_SIGNATURE = `Warm regards,
 Owen K. Ferguson, JP
 Attorney-at-Law
 Ferguson Law
-(876) 320-0235
-contact@fergusonlawja.com`;
+(876) 320-0235 - contact@fergusonlawja.com`;
 
 const TRAILING_FERGUSON_SIGNATURE =
-  /(?:\r?\n){1,2}(?:(Warm regards,?)\r?\n)?(Owen K\. Ferguson,? JP)(?:\r?\n(Ferguson Law))?(?:\r?\n(\(876\) 320-0235))?\s*$/i;
+  /(?:\r?\n){1,2}(?:(Warm regards,?)\r?\n)?(Owen K\. Ferguson,? JP)(?:\r?\nAttorney-at-Law)?(?:\r?\n(Ferguson Law))?(?:\r?\n(\(876\) 320-0235) - contact@fergusonlawja\.com)?\s*$/i;
 
 export function splitFergusonSignature(body: string): {
   content: string;
