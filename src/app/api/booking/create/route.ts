@@ -1,4 +1,4 @@
-﻿/**
+/**
  * POST /api/booking/create
  *
  * Body: { service, startsAt, firstName, lastName, email, phone, notes?,
@@ -35,7 +35,6 @@ import { createPayment } from "@/lib/payments/wipay";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { createMeetingRoom } from "@/lib/meetings/create";
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -199,21 +198,10 @@ export async function POST(req: NextRequest) {
         extraMeta: { invite: inviteCode, payment: "free" },
       });
 
-      // Auto-create meeting (Daily.co first, Zoom fallback) — non-fatal
-      let meetingUrl: string | undefined;
-      try {
-        const meeting = await createMeetingRoom("Ferguson Law Consultation", startsIso, duration);
-        if (meeting) {
-          meetingUrl = meeting.url;
-          await supabase.from("appointments").update({
-            meta: { service_id: service, recommender, notes: notes || null, invite: inviteCode, meeting_url: meeting.url, meeting_provider: meeting.provider },
-          }).eq("ref", ref);
-        }
-      } catch { /* swallow */ }
 
       // Confirmation email fires now (free bookings are immediately confirmed).
       try {
-        const send = await sendBookingConfirmation({ to: email, name, service: title, whenLabel, ref, meetingUrl });
+        const send = await sendBookingConfirmation({ to: email, name, service: title, whenLabel, ref });
         if (insertedFree?.id) {
           await logReminderEvent(supabase, {
             appointmentId: insertedFree.id,
@@ -235,9 +223,7 @@ export async function POST(req: NextRequest) {
       // WA confirmation to client
       if (phone) {
         const waConf =
-          `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}` +
-          (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-          `\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+          `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\nOwen will call you on WhatsApp at your appointment time. Please ensure WhatsApp is open.\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
         void sendWhatsAppText(phone, waConf);
       }
       // Notify Owen (email + WhatsApp)
@@ -273,7 +259,7 @@ export async function POST(req: NextRequest) {
           email_id: null,
         });
       } catch { /* swallow — notification already sent */ }
-      void notifyOwenBusinessWA(`NEW BOOKING (free)\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nEmail: ${email}\nPhone: ${phone}\nRef: ${ref}`);
+      void notifyOwenBusinessWA(`NEW BOOKING (free) — WA CALL REQUIRED\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nCall them on WhatsApp at appointment time\nPhone: ${phone}\nRef: ${ref}`);
       void pushToAdmins(`New Booking — ${name}`, `${title} · ${whenLabel}`, "/admin?tab=bookings", "fl-booking");
 
       return Response.json({ ok: true, ref, free: true, startsAtLabel: whenLabel });
