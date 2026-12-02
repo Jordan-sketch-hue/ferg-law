@@ -14,7 +14,7 @@ export const SITE = {
   email: "contact@fergusonlawja.com",
   website: "https://fergusonlawja.com",
   // Admin
-  adminUrl: "https://ferguson-law.com/admin",
+  adminUrl: "https://fergusonlawja.com/admin",
   // Booking
   bookingUrl: "https://fergusonlawja.com/booking",
   // External products
