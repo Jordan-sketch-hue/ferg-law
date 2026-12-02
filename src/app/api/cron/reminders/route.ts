@@ -1,4 +1,4 @@
-﻿﻿/**
+/**
  * GET /api/cron/reminders — automatic appointment reminders + attention alerts.
  *
  * Run on a schedule (Vercel Cron, every 15 min — see vercel.json). Each run:
@@ -133,7 +133,6 @@ export async function GET(req: NextRequest) {
           `REMINDER SENT - ${row.name || "Client"}`,
           `${row.service || "Consultation"} · ${kindLabel[kind] ?? kind}`,
           fullWhenLabel(row.starts_at),
-          ...(meetingUrl ? [`Zoom: ${meetingUrl}`] : []),
         ];
         void notifyOwenBusinessWA(waLines.join("\n"));
 
@@ -146,10 +145,8 @@ export async function GET(req: NextRequest) {
             .maybeSingle();
           const clientPhone = (apptPhoneRow?.phone as string | null) ?? null;
           if (clientPhone) {
-            const waReminder =
-              `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}` +
-              (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-              `\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+            const videoLine = meetingUrl ? `\n\nZoom: ${meetingUrl}` : `\n\nOwen will call you on WhatsApp at your appointment time. Please ensure WhatsApp is open.`;
+            const waReminder = `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}${videoLine}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_(876) 320-0235 | WhatsApp_\n_Powered by J Supreme Tech_`;
             const waSend = await sendWhatsAppText(clientPhone, waReminder);
             if (appointmentId) {
               const waStatus = "skipped" in waSend ? "skipped" : waSend.ok ? "sent" : "failed";
