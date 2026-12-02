@@ -1,6 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { withFergusonSignature } from "@/lib/email/signature";
+import { SITE } from "@/lib/site";
 
 const RESEND_KEY = process.env.RESEND_API_KEY;
 const FROM = process.env.FERGUSON_FROM_EMAIL || "Ferguson Law <contact@fergusonlawja.com>";
@@ -47,7 +48,7 @@ function buildHtml(body: string): string {
   let sigHtml = "";
   if (sigBlock) {
     const sigLines = sigBlock.split("\n").map((l) => l.trim()).filter(Boolean);
-    const fullName = sigLines[0] ?? "Owen K. Ferguson, JP";
+    const fullName = SITE.founder;
     const firstName = fullName.split(/[\s,]/)[0] ?? "Owen";
     const firmLine = sigLines[1] ?? "Ferguson Law";
     const phoneLine = sigLines[2] ?? "(876) 320-0235";
