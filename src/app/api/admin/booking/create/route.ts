@@ -143,7 +143,13 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
   }
 
-  void notifyOwenBusinessWA(`📋 Ferguson Law – New Booking (Admin)\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nEmail: ${email}\nPhone: ${phone || "—"}\nRef: ${ref}`);
+  void notifyOwenBusinessWA(`NEW BOOKING (Admin)
+Name: ${name}
+Phone: ${phone || "not provided"}
+Service: ${title}
+When: ${whenLabel}
+Email: ${email}
+Ref: ${ref}`);
   void pushToAdmins(`New Booking - ${name}`, `${title} - ${whenLabel}`, "/admin?tab=bookings", "fl-booking");
 
   return Response.json({ ok: true, ref, meetingUrl: meetingUrl ?? null, whenLabel });

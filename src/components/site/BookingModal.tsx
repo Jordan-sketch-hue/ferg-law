@@ -207,7 +207,7 @@ export default function BookingModal({
     (async () => {
       try {
         const r = await fetch(
-          `/api/booking/slots?service=${encodeURIComponent(target)}&days=14`,
+          `/api/booking/slots?service=${encodeURIComponent(target)}&days=365`,
         );
         if (!r.ok) throw new Error("bad status");
         const data = (await r.json()) as SlotsResponse;

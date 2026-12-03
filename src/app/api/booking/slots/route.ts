@@ -23,7 +23,7 @@ type Day = { date: string; label: string; slots: Slot[] };
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const service = url.searchParams.get("service") || "family";
-  const days = clampDays(Number(url.searchParams.get("days")) || 14);
+  const days = clampDays(Number(url.searchParams.get("days")) || 365);
 
   const now = new Date();
 
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
 function clampDays(n: number): number {
   if (!Number.isFinite(n)) return 14;
-  return Math.min(60, Math.max(1, Math.floor(n)));
+  return Math.min(365, Math.max(1, Math.floor(n)));
 }
 
 async function fetchTakenSlots(allSlots: string[]): Promise<Set<number>> {

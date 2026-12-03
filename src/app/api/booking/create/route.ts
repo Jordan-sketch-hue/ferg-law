@@ -1,4 +1,4 @@
-/**
+﻿/**
  * POST /api/booking/create
  *
  * Body: { service, startsAt, firstName, lastName, email, phone, notes?,
@@ -365,7 +365,7 @@ export async function POST(req: NextRequest) {
         email_id: null,
       });
     } catch { /* swallow */ }
-    void notifyOwenBusinessWA(`NEW BOOKING (pending payment)\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nAmount: J${amount.toLocaleString()}\nEmail: ${email}\nRef: ${ref}`);
+    void notifyOwenBusinessWA(`NEW BOOKING (pending payment)\nName: ${name}\nPhone: ${phone || "not provided"}\nService: ${title}\nWhen: ${whenLabel}\nAmount: J${amount.toLocaleString()}\nEmail: ${email}\nRef: ${ref}`);
     void pushToAdmins(`New Booking — ${name}`, `${title} · ${whenLabel} · payment pending`, "/admin?tab=bookings", "fl-booking");
 
     return Response.json({ ok: true, ref, payUrl, amount });
