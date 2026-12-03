@@ -330,7 +330,7 @@ export default function AdminDashboard() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  const [loginMode, setLoginMode] = useState<"account" | "code">("code");
+  const [loginMode, setLoginMode] = useState<"account" | "code">("account");
   const [emailInput, setEmailInput] = useState("");
   const [pwInput, setPwInput] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -830,7 +830,7 @@ export default function AdminDashboard() {
           <h1 style={S.authTitle}>Back office</h1>
           {loginMode === "account" ? (
             <>
-              <p style={S.authSub}>Sign in to continue.</p>
+              <p style={S.authSub}>Sign in with your email and password.</p>
               <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void submitLogin()} placeholder="Email"
                 style={S.authInput} aria-label="Email" autoComplete="username" autoFocus />
