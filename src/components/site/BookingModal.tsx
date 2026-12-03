@@ -127,6 +127,7 @@ export default function BookingModal({
 
   const [bookingDone, setBookingDone] = useState(false);
   const [ref, setRef] = useState("FL-000000");
+  const [meetingUrl, setMeetingUrl] = useState<string | null>(null);
 
   // Free-invite bypass: read ?invite=CODE once on mount and validate it via the
   // PII-free fl_check_invite RPC. When valid we skip payment and book free.
@@ -241,7 +242,7 @@ export default function BookingModal({
 
   const validDetails = useMemo(() => {
     const okEmail = emailRe.test(email.trim());
-    const okPhone = phone.trim() === "" || phone.replace(/\D/g, "").length >= 7;
+    const okPhone = phone.trim() !== "" && phone.replace(/\D/g, "").length >= 7;
     return fName.trim() !== "" && lName.trim() !== "" && okEmail && okPhone;
   }, [fName, lName, email, phone]);
 
@@ -314,7 +315,7 @@ export default function BookingModal({
         }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { ok: boolean; ref?: string; error?: string; free?: boolean; payUrl?: string }
+        | { ok: boolean; ref?: string; error?: string; free?: boolean; payUrl?: string; meetingUrl?: string }
         | null;
 
       if (!res.ok || !data || !data.ok || !data.ref) {
@@ -341,6 +342,7 @@ export default function BookingModal({
 
       // Free path (valid invite): show the existing success screen immediately.
       setRef(data.ref);
+      setMeetingUrl(data.meetingUrl || null);
       setBookingDone(true);
     } catch {
       setSubmitError(
@@ -666,13 +668,13 @@ export default function BookingModal({
               <span className="errmsg">Enter a valid email</span>
             </div>
             <div className="field">
-              <label>WhatsApp / phone <span style={{fontSize:"0.8em",color:"var(--muted)",fontWeight:400}}>(optional)</span></label>
+              <label>WhatsApp / phone <span style={{fontSize:"0.8em",color:"var(--muted)",fontWeight:400}}>(required)</span></label>
               <input
                 id="phone"
                 type="tel"
                 placeholder="+1 800 000 0000"
                 className={
-                  marked && phone.trim() !== "" && phone.replace(/\D/g, "").length < 7 ? "err" : undefined
+                  marked && (!phone.trim() || phone.replace(/\D/g, "").length < 7) ? "err" : undefined
                 }
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -740,7 +742,7 @@ export default function BookingModal({
                 }}
               >
                 <b style={{ display: "block", marginBottom: 3, color: "#102a1e" }}>AML/CFT Declaration</b>
-                By confirming this booking, you acknowledge that the funds used to pay any legal fees are derived from legitimate sources and are not connected to money laundering, the financing of terrorism, or any other unlawful activity, as required under Jamaica's Proceeds of Crime Act and the Terrorism Prevention Act.
+                By confirming this booking, you acknowledge that the funds used to pay any legal fees are derived from legitimate sources and are not connected to money laundering, the financing of terrorism, or any other unlawful activity, as required under Jamaica&apos;s Proceeds of Crime Act and the Terrorism Prevention Act.
               </div>
               {submitError && (
                 <p className="sub" role="alert" style={{ color: "#b3261e" }}>
@@ -760,12 +762,23 @@ export default function BookingModal({
               <h3>You&apos;re booked.</h3>
               <p>
                 A confirmation is on its way to your email and WhatsApp.
-                We&apos;ll send a secure intake link before your consult.
+                Use the video link below for your consultation.
               </p>
               <div className="ref-badge" id="refBadge">
                 {ref}
               </div>
               <div>
+                {meetingUrl ? (
+                  <a
+                    className="btn"
+                    href={meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ marginBottom: 10 }}
+                  >
+                    Join video consultation
+                  </a>
+                ) : null}
                 <a
                   className="btn btn-gold"
                   id="waConfirm"
