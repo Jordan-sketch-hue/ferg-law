@@ -31,6 +31,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp.server";
 import { pushToAdmins } from "@/lib/push";
 import { consultFee } from "@/lib/payments/fees";
 import { createPayment } from "@/lib/payments/wipay";
+import { createMeetingRoom } from "@/lib/meetings/create";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -102,8 +103,8 @@ export async function POST(req: NextRequest) {
   if (!emailRe.test(email)) {
     return Response.json({ ok: false, error: "A valid email is required." }, { status: 400 });
   }
-  if (phone !== "" && phone.replace(/\D/g, "").length < 7) {
-    return Response.json({ ok: false, error: "Please enter a valid phone number or leave it blank." }, { status: 400 });
+  if (!phone || phone.replace(/\D/g, "").length < 7) {
+    return Response.json({ ok: false, error: "A valid phone number is required." }, { status: 400 });
   }
 
   const duration = serviceDuration(service);
@@ -198,10 +199,37 @@ export async function POST(req: NextRequest) {
         extraMeta: { invite: inviteCode, payment: "free" },
       });
 
+      const meeting = await createMeetingRoom(
+        `${title} — ${name}`,
+        startsIso,
+        duration,
+      );
+      if (insertedFree?.id) {
+        await supabase
+          .from("appointments")
+          .update({
+            meta: {
+              service_id: service,
+              recommender,
+              notes: notes || null,
+              invite: inviteCode,
+              meeting_url: meeting.url,
+              meeting_provider: meeting.provider,
+            },
+          })
+          .eq("id", insertedFree.id);
+      }
 
       // Confirmation email fires now (free bookings are immediately confirmed).
       try {
-        const send = await sendBookingConfirmation({ to: email, name, service: title, whenLabel, ref });
+        const send = await sendBookingConfirmation({
+          to: email,
+          name,
+          service: title,
+          whenLabel,
+          ref,
+          meetingUrl: meeting.url,
+        });
         if (insertedFree?.id) {
           await logReminderEvent(supabase, {
             appointmentId: insertedFree.id,
@@ -221,11 +249,9 @@ export async function POST(req: NextRequest) {
 
 
       // WA confirmation to client
-      if (phone) {
-        const waConf =
-          `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\nOwen will call you on WhatsApp at your appointment time. Please ensure WhatsApp is open.\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
-        void sendWhatsAppText(phone, waConf);
-      }
+      const waConf =
+        `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\nJoin meeting: ${meeting.url}\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+      void sendWhatsAppText(phone, waConf);
       // Notify Owen (email + WhatsApp)
       const owenSubject = `New Booking (Free): ${name} — ${title}`;
       const owenBody = `New free booking\n\nRef: ${ref}\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nService: ${title}\nWhen: ${whenLabel}\nNotes: ${notes || "—"}`;
@@ -259,10 +285,17 @@ export async function POST(req: NextRequest) {
           email_id: null,
         });
       } catch { /* swallow — notification already sent */ }
-      void notifyOwenBusinessWA(`NEW BOOKING (free) — WA CALL REQUIRED\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nCall them on WhatsApp at appointment time\nPhone: ${phone}\nRef: ${ref}`);
+      void notifyOwenBusinessWA(`NEW BOOKING (free) — VIDEO CONSULTATION\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nPhone: ${phone}\nMeeting: ${meeting.url}\nRef: ${ref}`);
       void pushToAdmins(`New Booking — ${name}`, `${title} · ${whenLabel}`, "/admin?tab=bookings", "fl-booking");
 
-      return Response.json({ ok: true, ref, free: true, startsAtLabel: whenLabel });
+      return Response.json({
+        ok: true,
+        ref,
+        free: true,
+        startsAtLabel: whenLabel,
+        meetingUrl: meeting.url,
+        meetingProvider: meeting.provider,
+      });
     }
 
     // =====================================================================
