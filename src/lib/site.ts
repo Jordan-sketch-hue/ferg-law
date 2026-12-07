@@ -13,6 +13,8 @@ export const SITE = {
   whatsappDisplay: "(876) 320-0235",
   email: "contact@fergusonlawja.com",
   website: "https://fergusonlawja.com",
+  // Admin
+  adminUrl: "https://fergusonlawja.com/admin",
   // Booking
   bookingUrl: "https://fergusonlawja.com/booking",
   // External products

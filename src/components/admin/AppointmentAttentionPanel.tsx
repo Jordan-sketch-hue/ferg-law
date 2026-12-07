@@ -156,8 +156,8 @@ export default function AppointmentAttentionPanel({ appt, token, onClose, onStat
   const firstName = (appt.name || "there").split(" ")[0];
 
   function buildTemplate(type: "summary" | "thankyou" | "decline"): string {
-    const referralLine = "\n\nWe would be grateful if you would refer anyone you know who may benefit from our services. A personal recommendation is the highest compliment you can give.";
-    const sign = "\n\nWarm regards,\nOwen Ferguson\nFerguson Law\n(876) 320-0235 · contact@fergusonlawja.com";
+    const referralLine = "\n\nWe would be grateful if you would refer anyone you know who may benefit from our services. A personal recommendation would be welcome.";
+    const sign = "\n\nWarm regards,\nOwen K. Ferguson, JP\nAttorney-at-Law\nFerguson Law\n(876) 320-0235 - contact@fergusonlawja.com";
     if (type === "summary") {
       return `Dear ${firstName},\n\nThank you for consulting with Ferguson Law today regarding ${appt.service || "your legal matter"}. Please find below a preliminary summary of our discussion.\n\nYOUR OBJECTIVE\n[Describe the client's goal]\n\nOUR RECOMMENDATION\n[Outline the recommended course of action]\n\nHOW WE WOULD ASSIST\n[Describe the firm's specific role and services]\n\nEXPECTED TIMING\n[Provide a realistic timeline]\n\nWHAT HAPPENS NEXT\n[Describe the immediate next steps]\n\n---\nThis summary is preliminary and does not constitute formal legal advice. A formal engagement agreement will follow upon our confirmation to proceed.${referralLine}${sign}`;
     }

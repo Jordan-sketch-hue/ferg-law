@@ -330,7 +330,7 @@ export default function AdminDashboard() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  const [loginMode, setLoginMode] = useState<"account" | "code">("code");
+  const [loginMode, setLoginMode] = useState<"account" | "code">("account");
   const [emailInput, setEmailInput] = useState("");
   const [pwInput, setPwInput] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -830,7 +830,7 @@ export default function AdminDashboard() {
           <h1 style={S.authTitle}>Back office</h1>
           {loginMode === "account" ? (
             <>
-              <p style={S.authSub}>Sign in to continue.</p>
+              <p style={S.authSub}>Sign in with your email and password.</p>
               <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void submitLogin()} placeholder="Email"
                 style={S.authInput} aria-label="Email" autoComplete="username" autoFocus />
@@ -1072,11 +1072,11 @@ function Empty({ children }: { children: React.ReactNode }) { return <div style=
 // ---------------------------------------------------------------------------
 const TEMPLATES: Record<string, (name: string, service?: string) => string> = {
   acknowledge: (name) =>
-    `Dear ${name.split(" ")[0]},\n\nThank you for reaching out to Ferguson Law. We have received your enquiry and a member of our team will be in touch shortly.\n\nShould you have any immediate questions, please feel free to reply to this email or reach us via WhatsApp at (876) 320-0235.\n\nWarm regards,\nOwen K. Ferguson, JP\nFerguson Law\n(876) 320-0235 · contact@fergusonlawja.com`,
+    `Dear ${name.split(" ")[0]},\n\nThank you for reaching out to Ferguson Law. We have received your enquiry and a member of our team will be in touch shortly.\n\nShould you have any immediate questions, please feel free to reply to this email or reach us via WhatsApp at (876) 320-0235.\n\nWarm regards,\nOwen K. Ferguson, JP\nAttorney-at-Law\nFerguson Law\n(876) 320-0235 - contact@fergusonlawja.com`,
   followup: (name, service) =>
-    `Dear ${name.split(" ")[0]},\n\nI hope this message finds you well. I wanted to follow up on your recent enquiry${service ? ` regarding ${service}` : ""} and ensure that we have addressed all of your questions.\n\nPlease do not hesitate to reach out if you need any further assistance. We look forward to working with you.\n\nWarm regards,\nOwen K. Ferguson, JP\nFerguson Law\n(876) 320-0235 · contact@fergusonlawja.com`,
+    `Dear ${name.split(" ")[0]},\n\nI hope this message finds you well. I wanted to follow up on your recent enquiry${service ? ` regarding ${service}` : ""} and ensure that we have addressed all of your questions.\n\nPlease do not hesitate to reach out if you need any further assistance. We look forward to working with you.\n\nWarm regards,\nOwen K. Ferguson, JP\nAttorney-at-Law\nFerguson Law\n(876) 320-0235 - contact@fergusonlawja.com`,
   booking: (name) =>
-    `Dear ${name.split(" ")[0]},\n\nThank you for booking a consultation with Ferguson Law. Your appointment has been confirmed and you will receive a calendar invitation shortly.\n\nIf you have any questions before your appointment, please do not hesitate to contact us.\n\nWarm regards,\nOwen K. Ferguson, JP\nFerguson Law\n(876) 320-0235 · contact@fergusonlawja.com`,
+    `Dear ${name.split(" ")[0]},\n\nThank you for booking a consultation with Ferguson Law. Your appointment has been confirmed and you will receive a calendar invitation shortly.\n\nIf you have any questions before your appointment, please do not hesitate to contact us.\n\nWarm regards,\nOwen K. Ferguson, JP\nAttorney-at-Law\nFerguson Law\n(876) 320-0235 - contact@fergusonlawja.com`,
 };
 
 function EmailComposeModal({ to, toName, defaultSubject, context, service, token, onClose }: {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * GET /api/payments/return
  *
  * The gateway (mock or live WiPay) redirects here after checkout. We:
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
       const waConf =
         `*Ferguson Law* — Booking Confirmed\n\nHi ${row.r_name || "there"}, your *${row.r_service || "consultation"}* is confirmed.\n\n${whenLabel}` +
         (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-        `\n\nRef: ${ref}\n\n━━━━━━━━━━━━━━━━━\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+        `\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
       void sendWhatsAppText(clientPhone, waConf);
     }
     void notifyOwenBusinessWA(`PAID BOOKING\nName: ${row.r_name || "—"}\nService: ${row.r_service || "—"}\nRef: ${ref}`);

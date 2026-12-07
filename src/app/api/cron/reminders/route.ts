@@ -129,27 +129,32 @@ export async function GET(req: NextRequest) {
           `${row.service || "Consultation"} ${kindLabel[kind] ?? kind} · ${fullWhenLabel(row.starts_at)}`,
           "/admin?tab=bookings",
         );
+        // Fetch phone so Owen can call client at appointment time
+        const { data: owenPhoneRow } = await supabase
+          .from("appointments")
+          .select("phone")
+          .eq("ref", row.ref)
+          .maybeSingle();
+        const owenClientPhone = (owenPhoneRow?.phone as string | null) ?? null;
         const waLines = [
           `REMINDER SENT - ${row.name || "Client"}`,
           `${row.service || "Consultation"} · ${kindLabel[kind] ?? kind}`,
           fullWhenLabel(row.starts_at),
-          ...(meetingUrl ? [`Zoom: ${meetingUrl}`] : []),
+          owenClientPhone ? `Phone: ${owenClientPhone}` : "Phone: not provided",
         ];
         void notifyOwenBusinessWA(waLines.join("\n"));
 
-        // WA reminder to client
+        // WA reminder to client -- phone lives on appointments, not fl_clients
         if (row.email) {
-          const { data: clientRow } = await supabase
-            .from("fl_clients")
+          const { data: apptPhoneRow } = await supabase
+            .from("appointments")
             .select("phone")
-            .eq("email", row.email)
+            .eq("ref", row.ref)
             .maybeSingle();
-          const clientPhone = (clientRow?.phone as string | null) ?? null;
+          const clientPhone = (apptPhoneRow?.phone as string | null) ?? null;
           if (clientPhone) {
-            const waReminder =
-              `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}` +
-              (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-              `\n\nâ”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+            const videoLine = meetingUrl ? `\n\nZoom: ${meetingUrl}` : `\n\nOwen will call you on WhatsApp at your appointment time. Please ensure WhatsApp is open.`;
+            const waReminder = `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}${videoLine}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_(876) 320-0235 | WhatsApp_\n_Powered by J Supreme Tech_`;
             const waSend = await sendWhatsAppText(clientPhone, waReminder);
             if (appointmentId) {
               const waStatus = "skipped" in waSend ? "skipped" : waSend.ok ? "sent" : "failed";
@@ -225,8 +230,14 @@ export async function GET(req: NextRequest) {
         ref: a.ref,
       });
     }
+    const { data: attPhoneRow } = await supabase
+      .from("appointments")
+      .select("phone")
+      .eq("id", a.id)
+      .maybeSingle();
+    const attPhone = (attPhoneRow?.phone as string | null) ?? null;
     void notifyOwenBusinessWA(
-      `ACTION REQUIRED\nName: ${a.name || "A client"}\nService: ${a.service || "Consultation"}\nTime: ${timeLabel}\nMark outcome: fergusonlawja.com/admin`
+      `ACTION REQUIRED\nName: ${a.name || "A client"}\nService: ${a.service || "Consultation"}\nTime: ${timeLabel}\n${attPhone ? `Phone: ${attPhone}` : "Phone: not provided"}\nMark outcome: fergusonlawja.com/admin`
     );
   }
 
@@ -270,3 +281,4 @@ export async function GET(req: NextRequest) {
 
   return Response.json({ ok: true, sent: result, attendanceAlerts, digestSent });
 }
+
