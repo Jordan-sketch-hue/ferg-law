@@ -5742,7 +5742,7 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                     {clientHits.length > 0 && (
                       <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: 4, background: "#fff", border: "1px solid rgba(18,16,12,.15)", borderRadius: 10, boxShadow: "0 6px 18px rgba(0,0,0,.1)", zIndex: 5, maxHeight: 180, overflowY: "auto" }}>
                         {clientHits.map(c => (
-                          <button key={c.email} type="button" onClick={() => { setNewClientId(c.id ?? ""); setNewClientEmail(c.email); setNewClientLabel(`${c.full_name} <${c.email}>`); setClientHits([]); setClientQuery(""); setNewClientName(""); }}
+                          <button key={c.email} type="button" onClick={() => { setNewClientId(c.id ?? ""); setNewClientEmail(c.email); setNewClientLabel(`${c.full_name} <${c.email}>`); setClientHits([]); setClientQuery(""); setNewClientName(c.id ? "" : c.full_name); }}
                             style={{ display: "block", width: "100%", textAlign: "left", padding: "9px 12px", border: "none", background: "none", cursor: "pointer", fontSize: 13 }}>
                             <div style={{ fontWeight: 600, color: INK }}>{c.full_name}</div>
                             <div style={{ fontSize: 11.5, color: MUTED }}>{c.email}</div>
