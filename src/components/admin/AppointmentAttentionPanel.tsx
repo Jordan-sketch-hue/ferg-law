@@ -57,7 +57,7 @@ const MATTER_LABELS: Record<string, string> = {
   first_registration: "First Registration",
   adverse_possession: "Adverse Possession",
   subdivision: "Subdivision",
-  estate_will: "Estate / Will",
+  will_drafting: "Estate / Will",
   general: "General",
 };
 
@@ -474,7 +474,7 @@ export default function AppointmentAttentionPanel({ appt, token, onClose, onStat
                   <option value="first_registration">First Registration</option>
                   <option value="adverse_possession">Adverse Possession</option>
                   <option value="subdivision">Subdivision</option>
-                  <option value="estate_will">Estate / Will</option>
+                  <option value="will_drafting">Estate / Will</option>
                   <option value="general">General</option>
                 </select>
                 <button
