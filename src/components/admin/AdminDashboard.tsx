@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * Consultation CRM — the Ferguson Law back office.
@@ -5012,33 +5012,25 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
       if (error) throw error;
       if (!data) throw new Error("No matter ID returned — check the RPC returned a value.");
 
-      // Do NOT send a portal invite here — if the matter was created successfully the
-      // client already has an auth account (fl_admin_cms_open_matter looks them up by
-      // email). An invite is sent only from the catch block when "client not found".
-
       const { data: refreshed } = await supabase.rpc("fl_admin_cms_matters", { p_token: token });
       setMatters((refreshed as CmsMatter[]) ?? []);
+
+      // If matter was created for a client with no portal account, send invite automatically
+      const inviteEmail = newClientEmail.trim().toLowerCase();
+      if (!newClientId && inviteEmail) {
+        void fetch("/api/admin/cms/invite-client", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-token": token },
+          body: JSON.stringify({ email: inviteEmail, clientName: newClientName.trim() || undefined, matterTitle: newTitle.trim() || undefined }),
+        }).catch(() => null);
+      }
+
       setOpenMatter(false);
       setNewClientId(""); setNewClientLabel(""); setClientQuery(""); setClientHits([]); setNewTitle(""); setNewClientName(""); setNewClientEmail("");
       void loadDetail(data as string);
     } catch (err) {
       const msg = err instanceof Error ? err.message : (err as { message?: string })?.message ?? String(err);
-      // Client has no portal account — send invite and guide admin
-      if (msg.toLowerCase().includes("client not found") && (newClientEmail.trim() || newClientId.trim())) {
-        const email = newClientEmail.trim() || "";
-        if (email) {
-          void fetch("/api/admin/cms/invite-client", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-admin-token": token },
-            body: JSON.stringify({ email, clientName: newClientName.trim() || undefined, matterTitle: newTitle.trim() || undefined }),
-          }).catch(() => null);
-          setCreateError(`No portal account found for ${email}. A sign-up invite has been sent. Once they log in, open their matter here.`);
-        } else {
-          setCreateError("Client not found. Enter their email address so we can send them a portal invite.");
-        }
-      } else {
-        setCreateError(msg);
-      }
+      setCreateError(msg);
     } finally {
       setCreating(false);
     }
