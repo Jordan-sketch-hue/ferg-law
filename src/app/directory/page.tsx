@@ -1,3 +1,5 @@
+﻿export const metadata = { robots: { index: false, follow: false } };
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PARTNER_KINDS, type PartnerKind as Kind } from "@/lib/partners/constants";

@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+﻿/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +10,6 @@ import { track } from "@/lib/analytics";
 const NAV_LINKS = [
   { href: "/#about", label: "About" },
   { href: "/#services", label: "Services" },
-  { href: "/directory", label: "Find a Pro" },
   { href: "/#contact", label: "Contact" },
 ] as const;
 

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Ferguson Law ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â chat widget styles (scoped to .fl-chat*)
    Imported from ChatWidget.tsx. Does not touch globals.css.
    Reuses the brand tokens (--ink, --gold, --paperÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦) already
@@ -6,8 +6,12 @@
    ============================================================ */
 
 /* Lift chat widget above sticky CTA bar on pages that add .has-sticky-cta to body */
-body.has-sticky-cta .fl-chat-launch { bottom: 86px; }
+body.has-sticky-cta .fl-chat-hidden { display: none !important; }
+
+.fl-chat-launch { bottom: 86px; }
 body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
+
+.fl-chat-hidden { display: none !important; }
 
 .fl-chat-launch {
   position: fixed;
@@ -341,7 +345,9 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
     /* min-height: 0 is required for flex children to shrink-scroll */
     min-height: 0;
   }
-  .fl-chat-launch {
+  .fl-chat-hidden { display: none !important; }
+
+.fl-chat-launch {
     right: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
@@ -354,7 +360,9 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
 
 /* PWA standalone: lift chat above the 80px BottomNav */
 @media (display-mode: standalone) {
-  .fl-chat-launch {
+  .fl-chat-hidden { display: none !important; }
+
+.fl-chat-launch {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
   }
   .fl-chat-panel {

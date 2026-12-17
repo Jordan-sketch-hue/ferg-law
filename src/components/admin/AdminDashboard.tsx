@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 /**
  * Consultation CRM — the Ferguson Law back office.
@@ -3027,6 +3027,8 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   const [newSubject, setNewSubject] = useState("");
   const [newBody, setNewBody] = useState("");
   const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newCc, setNewCc] = useState("");
+  const [newBcc, setNewBcc] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -3036,6 +3038,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   const [syncingResend, setSyncingResend] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);
   const [mailboxFilter, setMailboxFilter] = useState<"all" | "owen" | "contact">("contact");
+  const [searchQuery, setSearchQuery] = useState("");
   const [sentMailboxFilter, setSentMailboxFilter] = useState<"all" | "owen" | "contact">("all");
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -3155,11 +3158,11 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       res = await fetch("/api/admin/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, to: newTo.trim(), subject: newSubject.trim(), body: newBody.trim() }),
+        body: JSON.stringify({ token, to: newTo.trim(), subject: newSubject.trim(), body: newBody.trim(), ...(newCc.trim() ? { cc: newCc.trim() } : {}), ...(newBcc.trim() ? { bcc: newBcc.trim() } : {}) }),
       });
     }
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (json.ok) { setSendResult({ ok: true, msg: `Sent to ${newTo}` }); setComposing(false); setNewTo(""); setNewSubject(""); setNewBody(""); setNewFiles([]); }
+    if (json.ok) { setSendResult({ ok: true, msg: `Sent to ${newTo}` }); setComposing(false); setNewTo(""); setNewSubject(""); setNewBody(""); setNewCc(""); setNewBcc(""); setNewFiles([]); }
     else { setSendResult({ ok: false, msg: json.error ?? "Send failed" }); }
     setSending(false);
   }
@@ -3192,6 +3195,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 </button>
               ))}
             </div>
+            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search emails..." style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid rgba(18,16,12,.18)", fontSize: ".8rem", outline: "none", boxSizing: "border-box" as const, background: "#faf8f3", marginBottom: 8 }} />
             <button type="button" onClick={() => { setComposing(true); setSelected(null); }}
               style={{ ...S.authBtn, width: "100%", padding: "9px 16px", fontSize: ".82rem" }}>
               + Compose
@@ -3240,11 +3244,12 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             })()}
           </>
         ) : (() => {
+            const sq = searchQuery.trim().toLowerCase();
             const filtered = emails.filter(e => !e.is_spam && (
               mailboxFilter === "all" ? true :
               mailboxFilter === "owen" ? (e.to_email ?? "").includes("owen@") :
               (e.to_email ?? "").includes("contact@")
-            ));
+            ) && (!sq || (e.from_name ?? "").toLowerCase().includes(sq) || (e.from_email ?? "").toLowerCase().includes(sq) || (e.subject ?? "").toLowerCase().includes(sq)));
             return filtered.length === 0 ? (
               <div style={{ padding: "32px 16px", textAlign: "center", color: MUTED, fontSize: ".86rem" }}>No emails in this mailbox.</div>
             ) : filtered.map((e) => (
@@ -3317,6 +3322,14 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 <input style={S.fieldInput} type={t as string} value={val as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} />
               </div>
             ))}
+            <div style={{ ...S.field, marginBottom: 12 }}>
+              <label style={S.fieldLabel}>CC (optional)</label>
+              <input style={S.fieldInput} type="email" value={newCc} onChange={(e) => setNewCc(e.target.value)} placeholder="cc@example.com" />
+            </div>
+            <div style={{ ...S.field, marginBottom: 12 }}>
+              <label style={S.fieldLabel}>BCC (optional)</label>
+              <input style={S.fieldInput} type="email" value={newBcc} onChange={(e) => setNewBcc(e.target.value)} placeholder="bcc@example.com" />
+            </div>
             <div style={{ ...S.field, marginBottom: 16 }}>
               <label style={S.fieldLabel}>Message</label>
               <textarea style={{ ...S.fieldInput, resize: "vertical", minHeight: 160, fontFamily: "inherit" }}
@@ -3380,7 +3393,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
               {selected.body_html ? (
                 <iframe
                   srcDoc={selected.body_html}
-                  sandbox="allow-popups allow-same-origin"
+                  sandbox="allow-popups allow-same-origin allow-scripts allow-forms allow-top-navigation-by-user-activation"
                   style={{ width: "100%", minHeight: 400, border: "none", display: "block" }}
                   title="Email body"
                   onLoad={(e) => {
@@ -3451,7 +3464,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                   style={{ ...S.authBtn, width: "auto", padding: "9px 22px" }}>
                   Reply
                 </button>
-                <button type="button" onClick={() => { setComposing(true); setNewTo(selected.from_email); setNewSubject(selected.subject ? (selected.subject.startsWith('Fwd:') ? selected.subject : `Fwd: ${selected.subject}`) : 'Fwd: (no subject)'); setNewBody(''); }}
+                <button type="button" onClick={() => { setComposing(true); setNewTo(""); setNewSubject(selected.subject ? (selected.subject.startsWith('Fwd:') ? selected.subject : `Fwd: ${selected.subject}`) : 'Fwd: (no subject)'); setNewBody(''); }}
                   style={{ padding: "9px 20px", background: "#1a4a6e", color: "#fff", border: "none", borderRadius: 999, fontSize: ".85rem", fontWeight: 700, cursor: "pointer" }}>
                   Forward
                 </button>

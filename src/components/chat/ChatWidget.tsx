@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useCallback,
@@ -278,7 +278,7 @@ export default function ChatWidget() {
     return (
       <button
         type="button"
-        className="fl-chat-launch"
+        className={`fl-chat-launch${bookingCtx?.open ? " fl-chat-hidden" : ""}`}
         aria-label={`Chat with ${SITE.name}`}
         onClick={() => setOpen(true)}
       >
