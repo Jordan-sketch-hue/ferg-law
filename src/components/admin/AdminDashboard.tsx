@@ -356,6 +356,7 @@ export default function AdminDashboard() {
   const [binItems, setBinItems] = useState<BinItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false); // false until real data arrives, so zeros are never shown as facts
   const [cmsUnread, setCmsUnread] = useState(0);
   const [seenCounts, setSeenCounts] = useState<Partial<Record<Tab, number>>>(() => {
     try { return JSON.parse(localStorage.getItem("fl_admin_seen") ?? "{}") as Partial<Record<Tab, number>>; } catch { return {}; }
@@ -371,7 +372,8 @@ export default function AdminDashboard() {
         const supabase = createClient();
         const { data, error } = await supabase.rpc("fl_is_admin", { p_token: stored });
         if (cancelled) return;
-        if (!error && !!data) { setToken(stored); }
+        // Only a definite "no" signs out. A network error keeps the sign-in; the data load reports it.
+        if (error || data) { setToken(stored); }
         else { try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } }
       } else {
         await Promise.resolve();
@@ -472,6 +474,7 @@ export default function AdminDashboard() {
       setInvites(res.invites); setListings(res.listings);
       setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
       setEmails(res.emails); setInquiries(res.inquiries); setBinItems(res.binItems);
+      setLoaded(true);
     }
     setLoading(false);
   }, [token, fetchAll]);
@@ -485,11 +488,17 @@ export default function AdminDashboard() {
         fetch(`/api/admin/cms/unread-count?token=${encodeURIComponent(token)}`).then(r => r.json()).catch(() => ({ count: 0 })),
       ]);
       if (cancelled) return;
+      if (res.error && /unauthorized/i.test(res.error)) {
+        try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+        setAuthError("You were signed out. Please sign in again."); setToken(null); setLoaded(false);
+        return;
+      }
       if (res.error) { setLoadError(res.error); } else {
         setLeads(res.leads); setAppts(res.appts); setConvos(res.convos);
         setInvites(res.invites); setListings(res.listings);
         setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
         setEmails(res.emails); setInquiries(res.inquiries); setBinItems(res.binItems);
+        setLoadError(null); setLoaded(true);
       }
       setCmsUnread((unreadRes as { count?: number }).count ?? 0);
     })();
@@ -769,7 +778,7 @@ export default function AdminDashboard() {
 
   const signOut = useCallback(() => {
     try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
-    setToken(null); setLeads([]); setAppts([]); setConvos([]);
+    setLoaded(false); setLoadError(null); setToken(null); setLeads([]); setAppts([]); setConvos([]);
     setInvites([]); setListings([]); setClients([]); setMatters([]); setAvailability([]);
     setHomePros([]); setHomeListings([]); setEmails([]); setInquiries([]);
   }, []);
@@ -881,6 +890,23 @@ export default function AdminDashboard() {
             </>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (!loaded) {
+    return (
+      <div style={S.authWrap}>
+        <div style={S.brandMark}>Ferguson Law</div>
+        <p role="status" style={{ color: "#b9b099", marginTop: 8 }}>
+          {loadError ? "Your records could not be loaded. Nothing has been deleted." : "Loading your records…"}
+        </p>
+        {loadError && (
+          <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+            <button type="button" onClick={() => void refresh()} disabled={loading} style={S.authBtn}>{loading ? "Trying…" : "Try again"}</button>
+            <button type="button" onClick={signOut} style={S.ghostBtn}>Sign out</button>
+          </div>
+        )}
       </div>
     );
   }
