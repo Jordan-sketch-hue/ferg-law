@@ -16,6 +16,16 @@ const INDIVIDUAL_SELECT = [
   "previous_name","employer","mailing_address","phone_1","phone_2",
   "estimated_transaction_value","funds_country_origin",
   "third_party_name","third_party_relationship","third_party_reason","beneficial_own_declaration",
+  "matter_type","email_1","email_2","client_role","signatory_name","signature_capacity","signing_entity_name",
+  "entity_mailing_address","entity_phone","entity_email","entity_principal_contact","entity_chairman",
+];
+// Text answers from the firm's KYC/AML declaration, stored as submitted.
+const DECLARATION_FIELDS = [
+  "previous_name","employer","mailing_address","phone_1","phone_2","email_1","email_2",
+  "matter_type","client_role","estimated_transaction_value","funds_country_origin",
+  "third_party_name","third_party_relationship","third_party_reason",
+  "signatory_name","signature_capacity","signing_entity_name",
+  "entity_mailing_address","entity_phone","entity_email",
 ];
 const ENTITY_SELECT = [
   ...INDIVIDUAL_SELECT,
@@ -99,11 +109,9 @@ export async function POST(req: NextRequest) {
       entity_pep_details: getString("entity_pep_details") || null,
     };
 
-    // Parse JSON fields
-    try { fields.entity_directors = JSON.parse(getString("entity_directors") || "null"); } catch { fields.entity_directors = null; }
-    try { fields.entity_beneficial_owners = JSON.parse(getString("entity_beneficial_owners") || "null"); } catch { fields.entity_beneficial_owners = null; }
-    try { fields.entity_authorised_signatories = JSON.parse(getString("entity_authorised_signatories") || "null"); } catch { fields.entity_authorised_signatories = null; }
-    try { fields.entity_principal_contact = JSON.parse(getString("entity_principal_contact") || "null"); } catch { fields.entity_principal_contact = null; }
+    for (const key of [...DECLARATION_FIELDS, "beneficial_own_declaration", "entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman"]) {
+      fields[key] = getString(key);
+    }
 
     // File uploads
     const uploadFile = async (file: File, subPath: string): Promise<string | null> => {
@@ -132,7 +140,17 @@ export async function POST(req: NextRequest) {
     fields = await req.json() as Record<string, unknown>;
   }
 
+  // Arrays and objects arrive as JSON strings from both the multipart and JSON paths.
+  for (const key of ["entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman"]) {
+    if (typeof fields[key] === "string") {
+      try { fields[key] = JSON.parse(fields[key] || "null"); } catch { fields[key] = null; }
+    }
+  }
+
   // Validation
+  if (!fields.signatory_name?.toString().trim()) {
+    return NextResponse.json({ error: "Type your full name as your signature." }, { status: 400 });
+  }
   if (fields.kyc_type === "individual") {
     if (!fields.full_legal_name?.toString().trim() || !fields.date_of_birth || !fields.id_type || !fields.id_number?.toString().trim()) {
       return NextResponse.json({ error: "Please fill in your full legal name, date of birth, ID type, and ID number." }, { status: 400 });
@@ -141,8 +159,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please describe your politically exposed person status." }, { status: 400 });
     }
   } else {
-    if (!fields.entity_name?.toString().trim() || !fields.entity_registration_number?.toString().trim()) {
-      return NextResponse.json({ error: "Please provide the entity name and registration number." }, { status: 400 });
+    if (!fields.entity_name?.toString().trim()) {
+      return NextResponse.json({ error: "Please provide the entity name." }, { status: 400 });
     }
     if (!fields.entity_beneficial_owners || (fields.entity_beneficial_owners as unknown[]).length === 0) {
       return NextResponse.json({ error: "Please list all beneficial owners with 25% or more ownership." }, { status: 400 });
@@ -193,6 +211,10 @@ export async function POST(req: NextRequest) {
     entity_authorised_signatories: fields.entity_authorised_signatories ?? null,
     entity_has_pep_director: fields.entity_has_pep_director ?? false,
     entity_pep_details: fields.entity_has_pep_director ? fields.entity_pep_details?.toString().trim() || null : null,
+    ...Object.fromEntries(DECLARATION_FIELDS.map((key) => [key, fields[key]?.toString().trim() || null])),
+    beneficial_own_declaration: fields.beneficial_own_declaration === "other" ? "other" : "self",
+    entity_principal_contact: fields.entity_principal_contact ?? null,
+    entity_chairman: fields.entity_chairman ?? null,
     submitted_at: new Date().toISOString(),
     status: "submitted",
   };

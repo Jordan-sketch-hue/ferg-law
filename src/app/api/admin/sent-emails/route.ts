@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     // Manual compose / CMS emails
     const { data: composed, error: e1 } = await admin
       .from("fl_email_log")
-      .select("id, created_at, to_email, to_name, subject, body_preview, body_full, status, resend_id, context, from_mailbox")
+      .select("id, created_at, to_email, to_name, subject, body_preview, body_full, status, resend_id, context, from_mailbox, deleted_at, cc, bcc")
       .order("created_at", { ascending: false })
       .limit(150);
 
@@ -45,6 +45,9 @@ export async function POST(req: NextRequest) {
       resend_id: string | null;
       context: string;
       from_mailbox: string;
+      deleted_at?: string | null;
+      cc?: string | null;
+      bcc?: string | null;
     };
 
     const LABEL: Record<string, string> = {

@@ -249,6 +249,7 @@ interface InboundEmail {
   read: boolean;
   replied: boolean;
   is_spam: boolean;
+  deleted_at?: string | null;
   attachments?: { filename: string; content_type: string; size: number; url: string; error?: string }[] | null;
 }
 
@@ -787,7 +788,7 @@ export default function AdminDashboard() {
         t === "clients" ? clients.length :
         t === "matters" ? matters.length :
         t === "chats" ? convos.length :
-        t === "email" ? emails.filter(e => !e.read).length :
+        t === "email" ? emails.filter(e => !e.read && !e.deleted_at && !e.is_spam).length :
         t === "invites" ? invites.length :
         t === "directory" ? listings.length :
         t === "availability" ? availability.length :
@@ -981,7 +982,7 @@ export default function AdminDashboard() {
           {tab === "cms" && token && <CmsTab token={token} onUnreadChange={setCmsUnread} />}
           {tab === "calendar" && <CalendarTab appts={appts} token={token ?? ""} onStatus={setApptStatus} onRefresh={() => { if (token) void fetchAll(token); }} />}
           {tab === "chats" && <ChatsTable convos={convos} loading={loading} />}
-          {tab === "email" && token && <EmailTab emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.filter(e => e.id !== id))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
+          {tab === "email" && token && <EmailTab emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, deleted_at: new Date().toISOString() } : e))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
           {tab === "invites" && <InvitesPanel invites={invites} loading={loading} onCreate={createInvite} onDeactivate={deactivateInvite} onDelete={deleteInvite} />}
           {tab === "directory" && <ListingsPanel listings={listings} loading={loading} onStatus={setListingStatus} />}
           {tab === "availability" && <AvailabilityTab availability={availability} onSave={saveAvailability} token={token ?? ""} />}
@@ -2836,7 +2837,7 @@ function OverviewPanel({ leads, appts, convos, matters, homePros, emails, inquir
   const activeMatters = matters.filter((m) => m.stage !== "closed" && m.stage !== "archived").length;
   const openChats = convos.filter((c) => c.status === "waiting_agent" || c.status === "agent").length;
   const pendingProApprovals = homePros.length;
-  const unreadEmails = emails.filter((e) => !e.read).length;
+  const unreadEmails = emails.filter((e) => !e.read && !e.deleted_at && !e.is_spam).length;
 
   const cards: { label: string; value: number; urgent?: boolean; tab?: Tab; note?: string }[] = [
     { label: "New leads (7d)", value: newLeads7d, urgent: newLeads7d > 0, tab: "leads" },
@@ -2973,6 +2974,9 @@ function OverviewPanel({ leads, appts, convos, matters, homePros, emails, inquir
 // Email inbox
 // ---------------------------------------------------------------------------
 interface SentEmail {
+  deleted_at?: string | null;
+  cc?: string | null;
+  bcc?: string | null;
   id: string;
   created_at: string;
   to_email: string;
@@ -2986,13 +2990,29 @@ interface SentEmail {
   from_mailbox: string | null;
 }
 
+type MailDraft = { id: string; to_email: string; cc: string; bcc: string; subject: string; body: string; updated_at: string };
+
+const mailRow = { display: "flex", alignItems: "center", background: "#fff", borderBottom: "1px solid rgba(18,16,12,.07)" } as const;
+const mailRowMain = { flex: 1, minWidth: 0, textAlign: "left", border: "none", background: "transparent", cursor: "pointer", padding: "12px 14px" } as const;
+const mailRowTitle = { fontWeight: 600, fontSize: ".85rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+const mailRowSub = { fontSize: ".75rem", marginTop: 2, opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+const mailRowAction = { border: "none", background: "transparent", cursor: "pointer", fontSize: ".75rem", fontWeight: 700, padding: "0 12px" } as const;
+
+function linkify(text: string) {
+  return text.split(/(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g).map((part, i) =>
+    i % 2 === 1
+      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" style={{ color: "#8a6a22" }}>{part}</a>
+      : part,
+  );
+}
+
 function SentEmailBody({ body }: { body: string }) {
   const { content, signature } = splitFergusonSignature(body);
 
   return (
     <div style={{ background: "#faf8f2", borderRadius: 10, padding: 20, fontSize: ".9rem", lineHeight: 1.7, color: INK, minHeight: 100 }}>
       {content.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => (
-        <p key={index} style={{ margin: "0 0 16px", whiteSpace: "pre-line" }}>{paragraph}</p>
+        <p key={index} style={{ margin: "0 0 16px", whiteSpace: "pre-line", wordBreak: "break-word" }}>{linkify(paragraph)}</p>
       ))}
       {signature ? (
         <div style={{ marginTop: 8 }}>
@@ -3012,7 +3032,12 @@ function SentEmailBody({ body }: { body: string }) {
 function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, onLeadContacted }: {
   emails: InboundEmail[]; token: string; leads: Lead[]; onMarkRead: (id: string) => void; onMarkAllRead: () => void; onDelete: (id: string) => void; onLeadContacted: (leadId: string) => void;
 }) {
-  const [pane, setPane] = useState<"inbox" | "sent">("inbox");
+  const [pane, setPane] = useState<"inbox" | "sent" | "drafts" | "junk" | "deleted">("inbox");
+  const [drafts, setDrafts] = useState<MailDraft[]>([]);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [replyCc, setReplyCc] = useState("");
+  const [replyBcc, setReplyBcc] = useState("");
+  const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>({});
   const [sentEmails, setSentEmails] = useState<SentEmail[]>([]);
   const [sentLoading, setSentLoading] = useState(false);
   const [selected, setSelected] = useState<InboundEmail | null>(null);
@@ -3049,7 +3074,8 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   }, []);
 
   useEffect(() => {
-    if (pane !== "sent") return;
+    if (pane === "drafts") void draftsApi("list").then((j) => setDrafts(j.drafts ?? []));
+    if (pane !== "sent" && pane !== "deleted") return;
     setSentLoading(true);
     fetch("/api/admin/sent-emails", {
       method: "POST",
@@ -3059,7 +3085,47 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       .then((r) => r.json().catch(() => ({})))
       .then((j: { emails?: SentEmail[] }) => { setSentEmails(j.emails ?? []); })
       .finally(() => setSentLoading(false));
-  }, [pane, token]);
+  }, [pane, token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function draftsApi(action: "list" | "save" | "delete", draft?: Partial<MailDraft>) {
+    const res = await fetch("/api/admin/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, action, draft }),
+    });
+    return (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; drafts?: MailDraft[]; error?: string };
+  }
+
+  async function saveDraft() {
+    const j = await draftsApi("save", { id: draftId ?? undefined, to_email: newTo, cc: newCc, bcc: newBcc, subject: newSubject, body: newBody });
+    if (j.ok && j.id) { setDraftId(j.id); setSendResult({ ok: true, msg: "Draft saved. Attachments are not kept in drafts." }); }
+    else setSendResult({ ok: false, msg: j.error ?? "Could not save draft" });
+  }
+
+  function openDraft(d: MailDraft) {
+    setDraftId(d.id); setNewTo(d.to_email); setNewCc(d.cc); setNewBcc(d.bcc); setNewSubject(d.subject); setNewBody(d.body); setNewFiles([]);
+    setSelected(null); setSelectedSent(null); setSendResult(null); setComposing(true);
+  }
+
+  async function removeDraft(id: string) {
+    if (!confirm("Discard this draft?")) return;
+    const j = await draftsApi("delete", { id });
+    if (j.ok) { setDrafts((prev) => prev.filter((d) => d.id !== id)); if (draftId === id) { setDraftId(null); setComposing(false); } }
+  }
+
+  async function setTrashed(folder: "inbox" | "sent", id: string, restore: boolean) {
+    const res = await fetch("/api/admin/delete-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, id, folder, restore }),
+    });
+    const json = (await res.json().catch(() => ({}))) as { ok?: boolean };
+    if (!json.ok) return false;
+    const stamp = restore ? null : new Date().toISOString();
+    if (folder === "sent") setSentEmails((prev) => prev.map((e) => (e.id === id ? { ...e, deleted_at: stamp } : e)));
+    else setHiddenIds((prev) => ({ ...prev, [id]: !restore }));
+    return true;
+  }
 
   async function suggestReply() {
     if (!selected || suggesting) return;
@@ -3086,20 +3152,15 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   }
 
   async function deleteEmail(e: InboundEmail) {
-    if (deleting || !confirm(`Delete email from ${e.from_email}? This cannot be undone.`)) return;
+    if (deleting) return;
     setDeleting(true);
-    const res = await fetch("/api/admin/delete-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, id: e.id }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { ok?: boolean };
-    if (json.ok) { setSelected(null); onDelete(e.id); }
+    if (await setTrashed("inbox", e.id, false)) { setSelected(null); onDelete(e.id); }
     setDeleting(false);
   }
 
   function selectEmail(e: InboundEmail) {
     setSelected(e);
+    setSelectedSent(null);
     setReplyOpen(false);
     setReplyBody("");
     setSuggestError(null);
@@ -3116,6 +3177,12 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
     }
   }
 
+  const isTrashed = (e: InboundEmail) => hiddenIds[e.id] ?? !!e.deleted_at;
+  const matches = (...fields: (string | null | undefined)[]) => {
+    const q = searchQuery.trim().toLowerCase();
+    return !q || fields.some((f) => (f ?? "").toLowerCase().includes(q));
+  };
+
   async function sendReply() {
     if (!selected || !replyBody.trim() || sending) return;
     setSending(true); setSendResult(null);
@@ -3124,20 +3191,20 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
     let res: Response;
     if (replyFiles.length > 0) {
       const fd = new FormData();
-      fd.set("token", token); fd.set("to", to); fd.set("subject", subject); fd.set("body", replyBody.trim()); fd.set("replyToId", selected.id);
+      fd.set("token", token); fd.set("to", to); fd.set("subject", subject); fd.set("body", replyBody.trim()); fd.set("replyToId", selected.id); fd.set("cc", replyCc.trim()); fd.set("bcc", replyBcc.trim());
       for (const f of replyFiles) fd.append("files", f);
       res = await fetch("/api/admin/send-email", { method: "POST", body: fd });
     } else {
       res = await fetch("/api/admin/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, to, subject, body: replyBody.trim(), replyToId: selected.id }),
+        body: JSON.stringify({ token, to, subject, body: replyBody.trim(), replyToId: selected.id, cc: replyCc.trim(), bcc: replyBcc.trim() }),
       });
     }
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
     if (json.ok) {
       setSendResult({ ok: true, msg: `Sent to ${to}` });
-      setReplyBody(""); setReplyFiles([]); setReplyOpen(false);
+      setReplyBody(""); setReplyCc(""); setReplyBcc(""); setReplyFiles([]); setReplyOpen(false);
       // If the email recipient matches a stale lead, mark them as contacted
       const matchedLead = leads.find(l => l.email && l.email.toLowerCase() === to.toLowerCase() && (l.status ?? "new") === "new");
       if (matchedLead) onLeadContacted(matchedLead.id);
@@ -3151,7 +3218,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
     let res: Response;
     if (newFiles.length > 0) {
       const fd = new FormData();
-      fd.set("token", token); fd.set("to", newTo.trim()); fd.set("subject", newSubject.trim()); fd.set("body", newBody.trim());
+      fd.set("token", token); fd.set("to", newTo.trim()); fd.set("subject", newSubject.trim()); fd.set("body", newBody.trim()); fd.set("cc", newCc.trim()); fd.set("bcc", newBcc.trim());
       for (const f of newFiles) fd.append("files", f);
       res = await fetch("/api/admin/send-email", { method: "POST", body: fd });
     } else {
@@ -3162,7 +3229,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       });
     }
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (json.ok) { setSendResult({ ok: true, msg: `Sent to ${newTo}` }); setComposing(false); setNewTo(""); setNewSubject(""); setNewBody(""); setNewCc(""); setNewBcc(""); setNewFiles([]); }
+    if (json.ok) { if (draftId) { void draftsApi("delete", { id: draftId }); setDrafts((prev) => prev.filter((d) => d.id !== draftId)); setDraftId(null); } setSendResult({ ok: true, msg: `Sent to ${newTo}` }); setComposing(false); setNewTo(""); setNewSubject(""); setNewBody(""); setNewCc(""); setNewBcc(""); setNewFiles([]); }
     else { setSendResult({ ok: false, msg: json.error ?? "Send failed" }); }
     setSending(false);
   }
@@ -3173,14 +3240,17 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       <div style={{ width: isMobile ? "100%" : 300, flexShrink: 0, borderRight: isMobile ? "none" : "1px solid rgba(18,16,12,.1)", overflowY: "auto", display: isMobile && (!!selected || composing) ? "none" : "block" }}>
         {/* Pane toggle */}
         <div style={{ display: "flex", borderBottom: "1px solid rgba(18,16,12,.08)" }}>
-          {(["inbox", "sent"] as const).map((p) => (
-            <button key={p} type="button" onClick={() => { setPane(p); setSelected(null); setSelectedSent(null); setComposing(false); }}
+          {(["inbox", "sent", "drafts", "junk", "deleted"] as const).map((p) => (
+            <button key={p} type="button" onClick={() => { setPane(p); setSearchQuery(""); setSelected(null); setSelectedSent(null); setComposing(false); setReplyOpen(false); }}
               style={{ flex: 1, padding: "10px 0", border: "none", borderBottom: `2px solid ${pane === p ? GOLD : "transparent"}`,
                 background: "none", fontWeight: pane === p ? 700 : 400, fontSize: ".8rem",
                 color: pane === p ? GREEN : MUTED, cursor: "pointer", textTransform: "capitalize" }}>
-              {p === "inbox" ? "Inbox" : "Sent"}
+              {p}
             </button>
           ))}
+        </div>
+        <div style={{ padding: "10px 14px 0" }}>
+          <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={`Search ${pane}...`} style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid rgba(18,16,12,.18)", fontSize: ".8rem", outline: "none", boxSizing: "border-box" as const, background: "#faf8f3" }} />
         </div>
         {pane === "inbox" && (
           <div style={{ padding: "10px 14px", borderBottom: "1px solid rgba(18,16,12,.08)" }}>
@@ -3195,8 +3265,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 </button>
               ))}
             </div>
-            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search emails..." style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid rgba(18,16,12,.18)", fontSize: ".8rem", outline: "none", boxSizing: "border-box" as const, background: "#faf8f3", marginBottom: 8 }} />
-            <button type="button" onClick={() => { setComposing(true); setSelected(null); }}
+            <button type="button" onClick={() => { setDraftId(null); setNewTo(""); setNewCc(""); setNewBcc(""); setNewSubject(""); setNewBody(""); setNewFiles([]); setComposing(true); setSelected(null); }}
               style={{ ...S.authBtn, width: "100%", padding: "9px 16px", fontSize: ".82rem" }}>
               + Compose
             </button>
@@ -3220,11 +3289,11 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             {sentLoading ? (
               <div style={{ padding: "32px 16px", textAlign: "center", color: MUTED, fontSize: ".86rem" }}>Loading...</div>
             ) : (() => {
-              const sentFiltered = sentEmails.filter(e =>
+              const sentFiltered = sentEmails.filter(e => !e.deleted_at && (
                 sentMailboxFilter === "all" ? true :
                 sentMailboxFilter === "owen" ? (e.from_mailbox ?? "contact") === "owen" :
                 (e.from_mailbox ?? "contact") === "contact"
-              );
+              ) && matches(e.to_name, e.to_email, e.cc, e.bcc, e.subject, e.body_full, e.body_preview));
               return sentFiltered.length === 0 ? (
                 <div style={{ padding: "32px 16px", textAlign: "center", color: MUTED, fontSize: ".86rem" }}>No sent emails in this mailbox.</div>
               ) : sentFiltered.map((e) => (
@@ -3243,13 +3312,46 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
           ));
             })()}
           </>
+        ) : pane === "drafts" ? (
+          drafts.filter((d) => matches(d.to_email, d.cc, d.bcc, d.subject, d.body)).map((d) => (
+            <div key={d.id} style={mailRow}>
+              <button type="button" onClick={() => openDraft(d)} style={mailRowMain}>
+                <div style={mailRowTitle}>To: {d.to_email || "(no recipient)"}</div>
+                <div style={mailRowSub}>{d.subject || "(no subject)"}</div>
+                <div style={mailRowSub}>{fmtDate(d.updated_at)}</div>
+              </button>
+              <button type="button" onClick={() => void removeDraft(d.id)} style={mailRowAction}>Discard</button>
+            </div>
+          ))
+        ) : pane === "deleted" ? (
+          <>
+            {emails.filter((e) => isTrashed(e) && matches(e.from_name, e.from_email, e.subject, e.body_text)).map((e) => (
+              <div key={e.id} style={mailRow}>
+                <button type="button" onClick={() => selectEmail(e)} style={mailRowMain}>
+                  <div style={mailRowTitle}>{e.from_name || e.from_email}</div>
+                  <div style={mailRowSub}>{e.subject || "(no subject)"}</div>
+                  <div style={mailRowSub}>{fmtDate(e.created_at)}</div>
+                </button>
+                <button type="button" onClick={() => void setTrashed("inbox", e.id, true)} style={mailRowAction}>Restore</button>
+              </div>
+            ))}
+            {sentEmails.filter((e) => e.deleted_at && matches(e.to_name, e.to_email, e.subject, e.body_full)).map((e) => (
+              <div key={e.id} style={mailRow}>
+                <button type="button" onClick={() => { setSelected(null); setSelectedSent(e); }} style={mailRowMain}>
+                  <div style={mailRowTitle}>To: {e.to_name || e.to_email}</div>
+                  <div style={mailRowSub}>{e.subject || "(no subject)"}</div>
+                  <div style={mailRowSub}>{fmtDate(e.created_at)}</div>
+                </button>
+                <button type="button" onClick={() => void setTrashed("sent", e.id, true)} style={mailRowAction}>Restore</button>
+              </div>
+            ))}
+          </>
         ) : (() => {
-            const sq = searchQuery.trim().toLowerCase();
-            const filtered = emails.filter(e => !e.is_spam && (
+            const filtered = emails.filter(e => !isTrashed(e) && (pane === "junk" ? e.is_spam : !e.is_spam && (
               mailboxFilter === "all" ? true :
               mailboxFilter === "owen" ? (e.to_email ?? "").includes("owen@") :
               (e.to_email ?? "").includes("contact@")
-            ) && (!sq || (e.from_name ?? "").toLowerCase().includes(sq) || (e.from_email ?? "").toLowerCase().includes(sq) || (e.subject ?? "").toLowerCase().includes(sq)));
+            )) && matches(e.from_name, e.from_email, e.subject, e.body_text));
             return filtered.length === 0 ? (
               <div style={{ padding: "32px 16px", textAlign: "center", color: MUTED, fontSize: ".86rem" }}>No emails in this mailbox.</div>
             ) : filtered.map((e) => (
@@ -3292,7 +3394,9 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             ← Inbox
           </button>
         )}
-        {pane === "sent" && selectedSent ? (
+        {selectedSent && (pane === "sent" || pane === "deleted") ? (
+          // sent message view
+
           <div>
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontFamily: "var(--serif, Georgia, serif)", fontWeight: 700, fontSize: "1.15rem", color: GREEN }}>{selectedSent.subject || "(no subject)"}</div>
@@ -3300,6 +3404,8 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 To: <strong style={{ color: INK }}>{selectedSent.to_name ? `${selectedSent.to_name} <${selectedSent.to_email}>` : selectedSent.to_email}</strong>
                 &nbsp;·&nbsp;{fmtDate(selectedSent.created_at)}
               </div>
+              {selectedSent.cc && <div style={{ fontSize: ".78rem", color: MUTED }}>CC: {selectedSent.cc}</div>}
+              {selectedSent.bcc && <div style={{ fontSize: ".78rem", color: MUTED }}>BCC: {selectedSent.bcc}</div>}
               {selectedSent.context && <div style={{ fontSize: ".78rem", color: MUTED, marginTop: 4 }}>Context: {selectedSent.context}</div>}
               <div style={{ display: "inline-block", marginTop: 6, fontSize: ".72rem", background: "rgba(47,122,82,.1)", color: GREEN, borderRadius: 999, padding: "2px 10px" }}>{selectedSent.status}</div>
             </div>
@@ -3311,6 +3417,9 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             )}
             <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(18,16,12,.1)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type='button' onClick={() => { setComposing(true); setSelectedSent(null); setNewTo(selectedSent.to_email); setNewSubject(selectedSent.subject ? (selectedSent.subject.startsWith('Fwd:') ? selectedSent.subject : `Fwd: ${selectedSent.subject}`) : 'Fwd: (no subject)'); setNewBody(''); }} style={{ padding: '9px 20px', background: GREEN, color: '#fff', border: 'none', borderRadius: 999, fontSize: '.85rem', fontWeight: 700, cursor: 'pointer' }}>Forward</button>
+              {!selectedSent.deleted_at && !selectedSent.id.startsWith("rem_") && (
+                <button type='button' onClick={async () => { if (await setTrashed("sent", selectedSent.id, false)) setSelectedSent(null); }} style={{ padding: '9px 16px', borderRadius: 999, border: '1px solid rgba(160,40,40,.3)', background: 'rgba(180,50,50,.06)', color: '#a02828', fontWeight: 600, fontSize: '.82rem', cursor: 'pointer' }}>Delete</button>
+              )}
             </div>
           </div>
         ) : composing ? (
@@ -3324,11 +3433,11 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             ))}
             <div style={{ ...S.field, marginBottom: 12 }}>
               <label style={S.fieldLabel}>CC (optional)</label>
-              <input style={S.fieldInput} type="email" value={newCc} onChange={(e) => setNewCc(e.target.value)} placeholder="cc@example.com" />
+              <input style={S.fieldInput} type="text" value={newCc} onChange={(e) => setNewCc(e.target.value)} placeholder="cc@example.com" />
             </div>
             <div style={{ ...S.field, marginBottom: 12 }}>
               <label style={S.fieldLabel}>BCC (optional)</label>
-              <input style={S.fieldInput} type="email" value={newBcc} onChange={(e) => setNewBcc(e.target.value)} placeholder="bcc@example.com" />
+              <input style={S.fieldInput} type="text" value={newBcc} onChange={(e) => setNewBcc(e.target.value)} placeholder="bcc@example.com" />
             </div>
             <div style={{ ...S.field, marginBottom: 16 }}>
               <label style={S.fieldLabel}>Message</label>
@@ -3365,6 +3474,10 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 style={{ ...S.authBtn, width: "auto", padding: "10px 22px", ...(sending || !newTo.trim() || !newBody.trim() ? S.btnOff : null) }}>
                 {sending ? "Sending…" : "Send"}
               </button>
+              <button type="button" onClick={() => void saveDraft()}
+                style={{ padding: "10px 18px", border: "1px solid rgba(18,16,12,.2)", borderRadius: 999, background: "#fff", fontSize: ".88rem", cursor: "pointer" }}>
+                Save draft
+              </button>
               <button type="button" onClick={() => { setComposing(false); setSendResult(null); setNewFiles([]); }}
                 style={{ padding: "10px 18px", border: "1px solid rgba(18,16,12,.2)", borderRadius: 999, background: "#fff", fontSize: ".88rem", cursor: "pointer" }}>
                 Cancel
@@ -3392,8 +3505,9 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
             <div style={{ background: "#faf8f2", borderRadius: 10, marginBottom: 20, minHeight: 100, overflow: "hidden" }}>
               {selected.body_html ? (
                 <iframe
-                  srcDoc={selected.body_html}
-                  sandbox="allow-popups allow-same-origin allow-scripts allow-forms allow-top-navigation-by-user-activation"
+                  // Never add allow-scripts: with allow-same-origin, any sender's HTML could take over the admin session.
+                  srcDoc={`<base target="_blank">${selected.body_html}`}
+                  sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                   style={{ width: "100%", minHeight: 400, border: "none", display: "block" }}
                   title="Email body"
                   onLoad={(e) => {
@@ -3406,7 +3520,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 />
               ) : selected.body_text ? (
                 <div style={{ padding: 20, fontSize: ".9rem", lineHeight: 1.7, color: INK, whiteSpace: "pre-wrap" }}>
-                  {selected.body_text}
+                  {linkify(selected.body_text)}
                 </div>
               ) : editingBody ? (
                 <div style={{ padding: 16 }}>
@@ -3486,6 +3600,9 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
                 <textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} rows={5}
                   placeholder="Your reply…"
                   style={{ width: "100%", resize: "vertical", borderRadius: 10, border: "1px solid rgba(18,16,12,.2)", padding: "10px 12px", fontSize: ".9rem", fontFamily: "inherit", outline: "none", boxSizing: "border-box", marginBottom: 10 }} />
+                {([["CC", replyCc, setReplyCc], ["BCC", replyBcc, setReplyBcc]] as const).map(([label, value, setter]) => (
+                  <input key={label} style={{ ...S.fieldInput, marginBottom: 10 }} type="text" value={value} onChange={(e) => setter(e.target.value)} placeholder={`${label} (optional, separate with commas)`} />
+                ))}
                 <p style={{ margin: "-4px 0 10px", color: MUTED, fontSize: ".78rem" }}>
                   The sent email automatically includes Owen’s handwritten-style signature.
                 </p>
@@ -4607,9 +4724,24 @@ interface CmsKyc {
   aml_declared: boolean;
   submitted_at: string | null;
   reviewed_at: string | null;
+  [extra: string]: unknown;
   reviewer_notes: string | null;
   status: string;
 }
+
+const KYC_EXTRA: [string, string][] = [
+  ["Entity name", "entity_name"], ["Entity type", "entity_type"], ["Country of formation", "entity_country_of_incorporation"],
+  ["Entity TRN", "entity_trn"], ["Nature of business", "entity_nature_of_business"], ["Entity address", "entity_registered_address"],
+  ["Entity telephone", "entity_phone"], ["Entity email", "entity_email"], ["Principal contact", "entity_principal_contact"],
+  ["Director / Chairman", "entity_chairman"], ["Previous name", "previous_name"], ["Occupation", "occupation"], ["Employer", "employer"],
+  ["Mailing address", "mailing_address"], ["Phone 1", "phone_1"], ["Phone 2", "phone_2"], ["Email 1", "email_1"], ["Email 2", "email_2"],
+  ["Matter type", "matter_type"], ["Role", "client_role"], ["Estimated value", "estimated_transaction_value"],
+  ["Funds originate from", "funds_country_origin"], ["Acting for", "beneficial_own_declaration"], ["Third party", "third_party_name"],
+  ["Relationship", "third_party_relationship"], ["Reason for third-party funds", "third_party_reason"],
+  ["Signed by", "signatory_name"], ["Capacity", "signature_capacity"], ["Signing for", "signing_entity_name"],
+];
+const kycText = (v: unknown): string =>
+  v && typeof v === "object" ? Object.values(v).filter(Boolean).join(", ") : String(v ?? "");
 
 interface CmsPayment {
   id: string;
@@ -5576,7 +5708,7 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                         {[["Full legal name", kyc.full_legal_name], ["Date of birth", kyc.date_of_birth], ["Nationality", kyc.nationality],
                           ["TRN", kyc.trn], ["ID type", kyc.id_type], ["ID number", kyc.id_number], ["Address", kyc.address],
                           ["Source of funds", kyc.source_of_funds], ["Politically exposed?", kyc.is_pep ? "Yes" : "No"],
-                          ["AML declaration", kyc.aml_declared ? "✓ Declared" : "Not declared"]].map(([label, val]) => (
+                          ["AML declaration", kyc.aml_declared ? "✓ Declared" : "Not declared"], ...KYC_EXTRA.map(([label, key]) => [label, kycText(kyc[key])])].filter(([, val]) => val).map(([label, val]) => (
                           <div key={label as string}>
                             <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em", color: MUTED, marginBottom: 2 }}>{label}</div>
                             <div style={{ fontSize: 13.5, color: INK }}>{val || "—"}</div>

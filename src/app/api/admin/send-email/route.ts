@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { ARCHIVE_COPY, parseRecipients } from "@/lib/email/archive-copy";
 import { withFergusonSignature } from "@/lib/email/signature";
 
 const RESEND_KEY = process.env.RESEND_API_KEY;
@@ -92,7 +93,7 @@ function buildHtml(body: string): string {
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") ?? "";
-    let token: string, to: string, subject: string, body: string, replyTo: string | undefined, replyToId: string | undefined;
+    let token: string, to: string, subject: string, body: string, replyTo: string | undefined, replyToId: string | undefined, cc: string | undefined, bcc: string | undefined;
     const attachments: { filename: string; path: string }[] = [];
 
     const admin = createAdminClient();
@@ -105,6 +106,8 @@ export async function POST(req: NextRequest) {
       body = (form.get("body") as string) ?? "";
       replyTo = (form.get("replyTo") as string) || undefined;
       replyToId = (form.get("replyToId") as string) || undefined;
+      cc = (form.get("cc") as string) || undefined;
+      bcc = (form.get("bcc") as string) || undefined;
 
       const files = form.getAll("files").filter((f): f is File => f instanceof File);
       for (const file of files) {
@@ -116,8 +119,8 @@ export async function POST(req: NextRequest) {
         attachments.push({ filename: file.name, path: publicUrl });
       }
     } else {
-      const json = (await req.json()) as { token: string; to: string; subject: string; body: string; replyTo?: string; replyToId?: string };
-      ({ token, to, subject, body, replyTo, replyToId } = json);
+      const json = (await req.json()) as { token: string; to: string; subject: string; body: string; replyTo?: string; replyToId?: string; cc?: string; bcc?: string };
+      ({ token, to, subject, body, replyTo, replyToId, cc, bcc } = json);
     }
 
     if (!token || !to || !subject || !body) {
@@ -134,10 +137,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Email service not configured." }, { status: 503 });
     }
 
+    const ccList = parseRecipients(cc);
+    const bccList = parseRecipients(bcc);
+    if (!ccList || !bccList) {
+      return NextResponse.json({ error: "Check the CC and BCC addresses." }, { status: 400 });
+    }
+
     const bodyForEmail = withFergusonSignature(body);
     const html = buildHtml(bodyForEmail);
     const payload: Record<string, unknown> = { from: FROM, to: [to], subject, html };
     payload.text = bodyForEmail;
+    if (ccList.length > 0) payload.cc = ccList;
+    payload.bcc = [...new Set([...bccList, ARCHIVE_COPY])];
     if (replyTo) payload.reply_to = replyTo;
     if (attachments.length > 0) payload.attachments = attachments;
 
@@ -160,6 +171,8 @@ export async function POST(req: NextRequest) {
 
     const { error: logErr } = await admin.from("fl_email_log").insert({
       to_email: to,
+      cc: ccList.join(", ") || null,
+      bcc: bccList.join(", ") || null,
       subject,
       body_preview: bodyFull.slice(0, 300),
       body_full: bodyFull,

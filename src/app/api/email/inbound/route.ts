@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { pushToAdmins } from "@/lib/push";
 import { notifyJordanWA, notifyOwenBusinessWA } from "@/lib/wa-notify";
 import { Resend } from "resend";
+import { ARCHIVE_COPY } from "@/lib/email/archive-copy";
 
 // -- Spam heuristics ----------------------------------------------------------
 const SPAM_SUBJECT_PATTERNS = [
@@ -379,6 +380,27 @@ export async function POST(req: NextRequest) {
     const defaultStaffEmail = process.env.FERGUSON_STAFF_EMAIL || "contact@fergusonlawja.com";
     const isOwenMailbox = toEmail?.toLowerCase() === owenEmail;
     const forwardTo = defaultStaffEmail;
+    // Full backup copy of the original message. Internal senders are skipped: outbound mail is already BCC'd.
+    if (resendKey && !isInternalSender && !spam) {
+      const origSubject = String(payload.subject ?? "(no subject)");
+      const files = storedAttachments.filter((a) => a.url).map((a) => ({ filename: a.filename, path: a.url }));
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "Ferguson Law Backup <contact@fergusonlawja.com>",
+          to: [ARCHIVE_COPY],
+          reply_to: fromEmail,
+          subject: `[Received from ${fromEmail}] ${origSubject}`,
+          text: bodyText || bodyHtml.replace(/<[^>]+>/g, " ") || "(no body)",
+          ...(bodyHtml ? { html: bodyHtml } : {}),
+          ...(files.length > 0 ? { attachments: files } : {}),
+        }),
+      })
+        .then(async (r) => { if (!r.ok) console.error("[inbound] backup copy failed:", r.status, (await r.text()).slice(0, 200)); })
+        .catch((e) => console.error("[inbound] backup copy error:", e));
+    }
+
     if (resendKey && !isInternalSender && !spam) {
       const rawSubject = String(payload.subject ?? "(no subject)");
       // Strip any accumulated "New enquiry: " prefixes before adding one.

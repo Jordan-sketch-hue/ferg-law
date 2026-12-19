@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Resend } from "resend";
+import { ARCHIVE_COPY } from "@/lib/email/archive-copy";
 
 const RESEND_KEY = process.env.RESEND_API_KEY;
 const FROM = "Ferguson Law <contact@fergusonlawja.com>";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest) {
     const { data: sendData, error: sendErr } = await resend.emails.send({
       from: FROM,
       to: [to],
+      bcc: [ARCHIVE_COPY],
       subject,
       html,
       text: body,

@@ -60,6 +60,15 @@ interface KycRecord {
   status: string;
   reviewer_notes: string | null;
   // GLC AML v2 — Individual
+  matter_type?: string | null;
+  email_1?: string | null;
+  email_2?: string | null;
+  client_role?: string | null;
+  entity_email?: string | null;
+  entity_chairman?: { name: string; phone: string; email: string } | null;
+  signatory_name?: string | null;
+  signature_capacity?: string | null;
+  signing_entity_name?: string | null;
   previous_name: string | null;
   employer: string | null;
   mailing_address: string | null;
@@ -900,21 +909,20 @@ function ClientDashboardInner() {
                 onKycSubmit={async (fields) => {
                   setKycSubmitting(true); setKycError(null); setKycOk(false);
                   try {
-                    const file = fields.id_doc_file as File | undefined;
+                    const uploads = [["file", fields.id_doc_file], ["id2_file", fields.id2_doc_file], ["entity_resolution_file", fields.entity_resolution_file]]
+                      .filter((u): u is [string, File] => u[1] instanceof File);
                     const payload = { ...fields };
-                    delete payload.id_doc_file;
-                    if (file instanceof File) {
+                    delete payload.id_doc_file; delete payload.id2_doc_file; delete payload.entity_resolution_file;
+                    let init: RequestInit = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
+                    if (uploads.length > 0) {
                       const fd = new FormData();
-                      fd.append("file", file);
+                      for (const [name, f] of uploads) fd.append(name, f);
                       Object.entries(payload).forEach(([k, v]) => fd.append(k, String(v ?? "")));
-                      const r = await fetch("/api/client/kyc", { method: "POST", body: fd });
-                      const j = await r.json() as { ok?: boolean; error?: string };
-                      if (!r.ok || j.error) throw new Error(j.error ?? "Submission failed.");
-                    } else {
-                      const r = await fetch("/api/client/kyc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-                      const j = await r.json() as { ok?: boolean; error?: string };
-                      if (!r.ok || j.error) throw new Error(j.error ?? "Submission failed.");
+                      init = { method: "POST", body: fd };
                     }
+                    const r = await fetch("/api/client/kyc", init);
+                    const j = await r.json() as { ok?: boolean; error?: string };
+                    if (!r.ok || j.error) throw new Error(j.error ?? "Submission failed.");
                     setKycOk(true);
                     setKyc(prev => prev ? { ...prev, status: "submitted", submitted_at: new Date().toISOString(), ...payload } : null);
                   } catch (e) { setKycError(e instanceof Error ? e.message : "Submission failed."); }
@@ -1358,6 +1366,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
     is_pep: kyc?.is_pep ?? false,
     pep_details: kyc?.pep_details ?? "",
     aml_declared: kyc?.aml_declared ?? false,
+    matter_type: kyc?.matter_type ?? "", email_1: kyc?.email_1 ?? "", email_2: kyc?.email_2 ?? "",
+      client_role: kyc?.client_role ?? "", signing_entity_name: kyc?.signing_entity_name ?? "",
+      signatory_name: kyc?.signatory_name ?? "", signature_capacity: kyc?.signature_capacity ?? "",
     previous_name: kyc?.previous_name ?? "",
     employer: kyc?.employer ?? "",
     mailing_address: kyc?.mailing_address ?? "",
@@ -1387,6 +1398,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
     entity_has_pep_director: kyc?.entity_has_pep_director ?? false,
     entity_pep_details: kyc?.entity_pep_details ?? "",
     aml_declared: kyc?.aml_declared ?? false,
+    matter_type: kyc?.matter_type ?? "", entity_email: kyc?.entity_email ?? "",
+      chairman_name: kyc?.entity_chairman?.name ?? "", chairman_phone: kyc?.entity_chairman?.phone ?? "", chairman_email: kyc?.entity_chairman?.email ?? "",
+      signatory_name: kyc?.signatory_name ?? "", signature_capacity: kyc?.signature_capacity ?? "",
     entity_mailing_address: kyc?.entity_mailing_address ?? "",
     entity_phone: kyc?.entity_phone ?? "",
     entity_principal_contact_name: kyc?.entity_principal_contact?.name ?? "",
@@ -1418,6 +1432,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
       purpose_of_transaction: kyc.purpose_of_transaction ?? "",
       is_pep: kyc.is_pep ?? false, pep_details: kyc.pep_details ?? "",
       aml_declared: kyc.aml_declared ?? false,
+      matter_type: kyc.matter_type ?? "", email_1: kyc.email_1 ?? "", email_2: kyc.email_2 ?? "",
+      client_role: kyc.client_role ?? "", signing_entity_name: kyc.signing_entity_name ?? "",
+      signatory_name: kyc.signatory_name ?? "", signature_capacity: kyc.signature_capacity ?? "",
       previous_name: kyc.previous_name ?? "", employer: kyc.employer ?? "",
       mailing_address: kyc.mailing_address ?? "", phone_1: kyc.phone_1 ?? "",
       phone_2: kyc.phone_2 ?? "", estimated_transaction_value: kyc.estimated_transaction_value ?? "",
@@ -1440,6 +1457,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
       entity_has_pep_director: kyc.entity_has_pep_director ?? false,
       entity_pep_details: kyc.entity_pep_details ?? "",
       aml_declared: kyc.aml_declared ?? false,
+      matter_type: kyc.matter_type ?? "", entity_email: kyc.entity_email ?? "",
+      chairman_name: kyc.entity_chairman?.name ?? "", chairman_phone: kyc.entity_chairman?.phone ?? "", chairman_email: kyc.entity_chairman?.email ?? "",
+      signatory_name: kyc.signatory_name ?? "", signature_capacity: kyc.signature_capacity ?? "",
       entity_mailing_address: kyc.entity_mailing_address ?? "",
       entity_phone: kyc.entity_phone ?? "",
       entity_principal_contact_name: kyc.entity_principal_contact?.name ?? "",
@@ -1486,6 +1506,8 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
     } else {
       await onSubmit({
         ...ent, kyc_type: "entity",
+        entity_principal_contact: JSON.stringify({ name: ent.entity_principal_contact_name, title: ent.entity_principal_contact_title, phone: ent.entity_principal_contact_phone, email: ent.entity_principal_contact_email }),
+        entity_chairman: JSON.stringify({ name: ent.chairman_name, phone: ent.chairman_phone, email: ent.chairman_email }),
         entity_directors: JSON.stringify(directors),
         entity_beneficial_owners: JSON.stringify(owners),
         entity_authorised_signatories: JSON.stringify(signatories),
@@ -1506,11 +1528,22 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
   const selStyle: React.CSSProperties = { ...inpStyle };
   const taStyle: React.CSSProperties = { ...inpStyle, resize: "vertical", fontFamily: "inherit" };
 
-  const sofOptions = [
-    "Employment / Salary", "Business Income / Revenue", "Sale of Property",
-    "Savings", "Inheritance", "Gift", "Loan / Mortgage", "Pension / Retirement",
-    "Investment Returns", "Remittance from Overseas", "Other (specify below)",
+  const sofOptions = kycType === "individual" ? [
+    "Employment income / Personal savings", "Mortgage / Bank financing", "Sale of property or other assets",
+    "Inheritance / Gift", "Investment income", "Other",
+  ] : [
+    "Business income / Profits", "Mortgage / Bank financing", "Sale of property or other assets",
+    "Investment income", "Other",
   ];
+  const textField = (label: string, value: string, set: (v: string) => void, type = "text") => (
+    <KycField label={label}><input type={type} style={inpStyle} value={value} onChange={e => set(e.target.value)} /></KycField>
+  );
+  const fundsFields = (v: { estimated_transaction_value: string; funds_country_origin: string }, set: (k: string, val: string) => void) => (
+    <>
+      {textField("Estimated transaction value", v.estimated_transaction_value, x => set("estimated_transaction_value", x))}
+      {textField("Country from which funds will originate", v.funds_country_origin, x => set("funds_country_origin", x))}
+    </>
+  );
 
   function addRow<T>(setter: React.Dispatch<React.SetStateAction<T[]>>, empty: T) {
     setter(prev => [...prev, { ...empty }]);
@@ -1574,6 +1607,15 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                 <KycField label="Residential address">
                   <textarea rows={2} style={taStyle} value={ind.address} onChange={e => setI("address", e.target.value)} placeholder="Full street address, parish" />
                 </KycField>
+                {textField("Previous name, if applicable", ind.previous_name, v => setI("previous_name", v))}
+                {textField("Employer", ind.employer, v => setI("employer", v))}
+                {textField("Mailing address (if different)", ind.mailing_address, v => setI("mailing_address", v))}
+                {textField("Phone 1", ind.phone_1, v => setI("phone_1", v), "tel")}
+                {textField("Phone 2", ind.phone_2, v => setI("phone_2", v), "tel")}
+                {textField("Email 1", ind.email_1, v => setI("email_1", v), "email")}
+                {textField("Email 2", ind.email_2, v => setI("email_2", v), "email")}
+                {textField("Matter type", ind.matter_type, v => setI("matter_type", v))}
+                {textField("Your role in the matter", ind.client_role, v => setI("client_role", v))}
                 <KycField label="TRN (Tax Registration Number)">
                   <input style={inpStyle} value={ind.trn} onChange={e => setI("trn", e.target.value)} placeholder="000-000-000" />
                 </KycField>
@@ -1645,12 +1687,27 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                     {sofOptions.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </KycField>
+                {fundsFields(ind, setI)}
                 <KycField label="Source of wealth (how your overall assets were accumulated)">
                   <input style={inpStyle} value={ind.source_of_wealth} onChange={e => setI("source_of_wealth", e.target.value)} placeholder="e.g. 20 years of employment, family business, property portfolio" />
                 </KycField>
                 <KycField label="Purpose of this transaction / matter">
                   <input style={inpStyle} value={ind.purpose_of_transaction} onChange={e => setI("purpose_of_transaction", e.target.value)} placeholder="e.g. Purchase of residential property, estate planning" />
                 </KycField>
+              </KycSection>
+
+              <KycSection label="Beneficial Ownership &amp; Third-Party Funds">
+                <label style={{ display: "flex", gap: 8, fontSize: 13 }}>
+                  <input type="radio" checked={ind.beneficial_own_declaration === "self"} onChange={() => setI("beneficial_own_declaration", "self")} />
+                  I am acting on my own behalf and for my own benefit.
+                </label>
+                <label style={{ display: "flex", gap: 8, fontSize: 13 }}>
+                  <input type="radio" checked={ind.beneficial_own_declaration === "other"} onChange={() => setI("beneficial_own_declaration", "other")} />
+                  I am acting on behalf of another individual or entity.
+                </label>
+                {textField("Name of third party providing funds (if any)", ind.third_party_name, v => setI("third_party_name", v))}
+                {textField("Relationship to you", ind.third_party_relationship, v => setI("third_party_relationship", v))}
+                {textField("Reason for third-party funding", ind.third_party_reason, v => setI("third_party_reason", v))}
               </KycSection>
 
               <KycSection label="E. Politically Exposed Person (PEP) Declaration">
@@ -1680,13 +1737,11 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <KycField label="Entity type">
                     <select style={selStyle} value={ent.entity_type} onChange={e => setE("entity_type", e.target.value)}>
-                      <option value="private_limited">Private Limited Company</option>
-                      <option value="public_limited">Public Limited Company</option>
-                      <option value="sole_trader">Sole Trader</option>
+                      <option value="private_limited">Incorporated for-profit</option>
+                      <option value="ngo">Incorporated not-for-profit</option>
+                      <option value="unincorporated">Unincorporated (Association / Club / Church / School)</option>
                       <option value="partnership">Partnership</option>
-                      <option value="trust">Trust</option>
-                      <option value="ngo">NGO / Non-Profit</option>
-                      <option value="cooperative">Cooperative</option>
+                      <option value="sole_trader">Sole Trader</option>
                       <option value="other">Other</option>
                     </select>
                   </KycField>
@@ -1716,6 +1771,20 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                     <input style={inpStyle} value={ent.entity_trn} onChange={e => setE("entity_trn", e.target.value)} placeholder="000-000-000" />
                   </KycField>
                 </div>
+              </KycSection>
+
+              <KycSection label="Contacts &amp; Matter">
+                {textField("Mailing address (if different)", ent.entity_mailing_address, v => setE("entity_mailing_address", v))}
+                {textField("Telephone", ent.entity_phone, v => setE("entity_phone", v), "tel")}
+                {textField("Email", ent.entity_email, v => setE("entity_email", v), "email")}
+                {textField("Matter type", ent.matter_type, v => setE("matter_type", v))}
+                {textField("Principal contact name", ent.entity_principal_contact_name, v => setE("entity_principal_contact_name", v))}
+                {textField("Principal contact title / role", ent.entity_principal_contact_title, v => setE("entity_principal_contact_title", v))}
+                {textField("Principal contact phone", ent.entity_principal_contact_phone, v => setE("entity_principal_contact_phone", v), "tel")}
+                {textField("Principal contact email", ent.entity_principal_contact_email, v => setE("entity_principal_contact_email", v), "email")}
+                {textField("Director / Chairman name", ent.chairman_name, v => setE("chairman_name", v))}
+                {textField("Director / Chairman phone", ent.chairman_phone, v => setE("chairman_phone", v), "tel")}
+                {textField("Director / Chairman email", ent.chairman_email, v => setE("chairman_email", v), "email")}
               </KycSection>
 
               <KycSection label="B. Directors">
@@ -1818,6 +1887,7 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                     {sofOptions.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </KycField>
+                {fundsFields(ent, setE)}
                 <KycField label="Source of wealth (how the entity&apos;s overall assets were accumulated)">
                   <input style={inpStyle} value={ent.source_of_wealth} onChange={e => setE("source_of_wealth", e.target.value)} placeholder="e.g. 10 years of commercial operations, sale of real estate portfolio" />
                 </KycField>
@@ -1900,9 +1970,15 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                 onChange={e => kycType === "individual" ? setI("aml_declared", e.target.checked) : setE("aml_declared", e.target.checked)}
                 style={{ marginTop: 3, flexShrink: 0, accentColor: "var(--gold)", width: 16, height: 16 }} />
               <span style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55 }}>
-                I declare that all information provided is true and accurate. {kycType === "individual" ? "The funds used in this matter are from lawful sources and are not the proceeds of crime or any unlawful activity" : "The funds and assets of the entity are from lawful sources and are not the proceeds of crime or any unlawful activity"} as defined under the Proceeds of Crime Act, 2007 (Jamaica). I understand that Ferguson Law is required by law and by the General Legal Council&apos;s Anti-Money Laundering Guidance to perform due diligence on all clients and entities, and I authorize such verification.
+                {kycType === "individual" ? "I" : "We"} declare that the information in this declaration is true, accurate and complete; that the funds and assets involved come from legitimate and lawful sources and are not proceeds of crime or connected with money laundering or terrorist financing; that {kycType === "individual" ? "I am not" : "we are not"} knowingly using Ferguson Law to facilitate money laundering, terrorist financing, sanctions evasion or any other unlawful activity; that any person or entity acted for and any beneficial ownership interests have been disclosed; and that Ferguson Law will be told promptly of material changes and given further information reasonably requested. {kycType === "individual" ? "I" : "We"} acknowledge that Ferguson Law may decline, suspend or terminate its services where due diligence cannot be completed, and may be required or permitted by law to disclose information to competent authorities, subject to legal professional privilege.
               </span>
             </label>
+          </div>
+
+          <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+            {textField("Signature (type your full name)", kycType === "individual" ? ind.signatory_name : ent.signatory_name, v => kycType === "individual" ? setI("signatory_name", v) : setE("signatory_name", v))}
+            {textField(kycType === "individual" ? "Capacity / authority (only if signing for an entity)" : "Capacity / authority", kycType === "individual" ? ind.signature_capacity : ent.signature_capacity, v => kycType === "individual" ? setI("signature_capacity", v) : setE("signature_capacity", v))}
+            {kycType === "individual" && textField("Entity name (only if signing for an entity)", ind.signing_entity_name, v => setI("signing_entity_name", v))}
           </div>
 
           <button type="submit" disabled={submitting} className="btn btn-gold" style={{ marginTop: 20, width: "100%" }}>
