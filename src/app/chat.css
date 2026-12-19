@@ -362,6 +362,9 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
 @media (display-mode: standalone) {
   .fl-chat-hidden { display: none !important; }
 
+/* The chat button must not cover the booking popup's Continue button */
+body:has(.modal-overlay.open) .fl-chat-launch { display: none; }
+
 .fl-chat-launch {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
   }
