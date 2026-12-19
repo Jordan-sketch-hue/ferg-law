@@ -1,8 +1,8 @@
-﻿/**
+/**
  * POST /api/booking/create
  *
  * Body: { service, startsAt, firstName, lastName, email, phone, notes?,
- *         recommender?, inviteCode? }
+ *         recommender?, inviteCode?, meetingMethod?: "whatsapp" | "zoom" }
  *
  * Validates + re-checks the slot is free (double-book guard) + generates a ref,
  * then branches:
@@ -31,6 +31,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp.server";
 import { pushToAdmins } from "@/lib/push";
 import { consultFee } from "@/lib/payments/fees";
 import { createPayment } from "@/lib/payments/wipay";
+import { createMeetingRoom } from "@/lib/meetings/create";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ type Body = {
   notes?: unknown;
   recommender?: unknown;
   inviteCode?: unknown;
+  meetingMethod?: unknown;
 };
 
 function genRef(): string {
@@ -85,6 +87,8 @@ export async function POST(req: NextRequest) {
     body.recommender == null ? null : String(body.recommender).slice(0, 200);
   const inviteCode =
     body.inviteCode == null ? null : String(body.inviteCode).trim().slice(0, 80) || null;
+
+  const meetingMethod = body.meetingMethod === "zoom" ? "zoom" : "whatsapp";
 
   if (!isServiceId(service)) {
     return Response.json({ ok: false, error: "Unknown service." }, { status: 400 });
@@ -159,7 +163,7 @@ export async function POST(req: NextRequest) {
         status: "confirmed",
         payment_status: "free",
         ref,
-        meta: { service_id: service, recommender, notes: notes || null, invite: inviteCode },
+        meta: { service_id: service, recommender, notes: notes || null, invite: inviteCode, meeting_method: meetingMethod },
       }).select("id").maybeSingle();
 
       if (apptErr) {
@@ -198,7 +202,15 @@ export async function POST(req: NextRequest) {
         extraMeta: { invite: inviteCode, payment: "free" },
       });
 
-      // Confirmation email — no meeting link; Owen calls via WhatsApp.
+      // A room is only created when the client chose video; otherwise Owen calls on WhatsApp.
+      const meeting = meetingMethod === "zoom" ? await createMeetingRoom(`${title} — ${name}`, startsIso, duration) : null;
+      if (meeting && insertedFree?.id) {
+        await supabase.from("appointments").update({
+          meta: { service_id: service, recommender, notes: notes || null, invite: inviteCode, meeting_method: meetingMethod, meeting_url: meeting.url, meeting_provider: meeting.provider },
+        }).eq("id", insertedFree.id);
+      }
+      const meetLine = meeting ? `Video link: ${meeting.url}` : "We will call you on WhatsApp at this time.";
+
       try {
         const send = await sendBookingConfirmation({
           to: email,
@@ -206,6 +218,7 @@ export async function POST(req: NextRequest) {
           service: title,
           whenLabel,
           ref,
+          meetingUrl: meeting?.url,
         });
         if (insertedFree?.id) {
           await logReminderEvent(supabase, {
@@ -227,11 +240,11 @@ export async function POST(req: NextRequest) {
 
       // WA confirmation to client
       const waConf =
-        `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
+        `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\n${meetLine}\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
       void sendWhatsAppText(phone, waConf);
       // Notify Owen (email + WhatsApp)
       const owenSubject = `New Booking (Free): ${name} — ${title}`;
-      const owenBody = `New free booking\n\nRef: ${ref}\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nService: ${title}\nWhen: ${whenLabel}\nNotes: ${notes || "—"}`;
+      const owenBody = `New free booking\n\nRef: ${ref}\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nService: ${title}\nWhen: ${whenLabel}\nMeet by: ${meeting ? `Video ${meeting.url}` : "WhatsApp call"}\nNotes: ${notes || "—"}`;
       try {
         const resendKey = process.env.RESEND_API_KEY;
         if (resendKey) {
@@ -262,7 +275,7 @@ export async function POST(req: NextRequest) {
           email_id: null,
         });
       } catch { /* swallow — notification already sent */ }
-      void notifyOwenBusinessWA(`NEW BOOKING (free) — WHATSAPP CONSULTATION\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nPhone: ${phone}\nRef: ${ref}`);
+      void notifyOwenBusinessWA(`NEW BOOKING (free) — ${meeting ? "VIDEO" : "WHATSAPP"} CONSULTATION\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nPhone: ${phone}${meeting ? `\nMeeting: ${meeting.url}` : ""}\nRef: ${ref}`);
       void pushToAdmins(`New Booking — ${name}`, `${title} · ${whenLabel}`, "/admin?tab=bookings", "fl-booking");
 
       return Response.json({
@@ -270,6 +283,7 @@ export async function POST(req: NextRequest) {
         ref,
         free: true,
         startsAtLabel: whenLabel,
+        meetingUrl: meeting?.url,
       });
     }
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { waLink } from "@/lib/site";
@@ -120,6 +120,7 @@ export default function BookingModal({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [meetingMethod, setMeetingMethod] = useState<"whatsapp" | "zoom">("whatsapp");
   const [marked, setMarked] = useState(false); // show field errors
 
   // quiz: per-question selected option index
@@ -309,6 +310,7 @@ export default function BookingModal({
           email: email.trim(),
           phone: phone.trim(),
           notes: notes.trim(),
+          meetingMethod,
           recommender,
           // Only sent when a valid invite is applied → server books free.
           inviteCode: inviteValid ? inviteCode : null,
@@ -419,6 +421,7 @@ export default function BookingModal({
     ["Name", `${fName} ${lName}`.trim() || "—"],
     ["Email", email || "—"],
     ["Phone", phone || "—"],
+    ["Meeting by", meetingMethod === "zoom" ? "Zoom video" : "WhatsApp call"],
     ["Brief description", notes.trim() || "—"],
   ];
 
@@ -682,6 +685,19 @@ export default function BookingModal({
               <span className="errmsg">Enter a valid number</span>
             </div>
             <div className="field">
+              <label>How should we meet?</label>
+              <div style={{ display: "flex", gap: 10 }}>
+                {([["whatsapp", "WhatsApp call"], ["zoom", "Zoom video"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={meetingMethod === value} onClick={() => setMeetingMethod(value)}
+                    style={{ flex: 1, padding: "11px 8px", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: ".9rem",
+                      border: meetingMethod === value ? "2px solid var(--gold-deep, #A8853E)" : "1px solid #e7ddcc",
+                      background: meetingMethod === value ? "rgba(200,166,92,.14)" : "#fff" }}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
               <label>
                 Brief description{" "}
                 <span style={{ color: "var(--muted)", fontWeight: 400 }}>
@@ -762,7 +778,9 @@ export default function BookingModal({
               <h3>You&apos;re booked.</h3>
               <p>
                 A confirmation is on its way to your email and WhatsApp.
-                Use the video link below for your consultation.
+                {meetingUrl
+                  ? " Use the video link below for your consultation."
+                  : " We will call you on WhatsApp at your appointment time."}
               </p>
               <div className="ref-badge" id="refBadge">
                 {ref}
