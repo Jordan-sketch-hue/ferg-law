@@ -5,6 +5,7 @@
 import { Resend } from "resend";
 import { SITE, waLink } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/server";
+import { inviteToken } from "@/lib/invite-token.server";
 
 const FROM = process.env.FERGUSON_FROM_EMAIL || "Ferguson Law <noreply@fergusonlawja.com>";
 
@@ -70,7 +71,7 @@ export function sendClientPortalInvite(to: string, clientName: string, matterTit
   const matterLine = matterTitle
     ? `<p>Matter: <strong>${escapeHtml(matterTitle)}</strong></p>`
     : "";
-  const signupUrl = `${SIGNUP_URL}?email=${encodeURIComponent(to)}&mode=signup`;
+  const signupUrl = `${SIGNUP_URL}?email=${encodeURIComponent(to)}&mode=signup&t=${inviteToken(to)}`;
   return send(
     to,
     "Your Ferguson Law client portal is ready",

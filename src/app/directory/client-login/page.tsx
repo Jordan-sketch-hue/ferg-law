@@ -54,7 +54,7 @@ function ClientLoginForm() {
       const res = await fetch("/api/auth/client-signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password, name: name.trim(), phone: phone.trim(), intent }),
+        body: JSON.stringify({ email: email.trim(), password, name: name.trim(), phone: phone.trim(), intent, invite: new URLSearchParams(window.location.search).get("t") }),
       });
       resOk = res.ok;
       json = (await res.json()) as { ok?: boolean; error?: string };

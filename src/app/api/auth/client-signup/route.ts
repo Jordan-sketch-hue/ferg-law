@@ -6,15 +6,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendWelcomeToClient } from "@/lib/email/cms";
+import { isValidInvite } from "@/lib/invite-token.server";
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, password, name, phone, intent } = (await req.json()) as {
+    const { email, password, name, phone, intent, invite } = (await req.json()) as {
       email: string;
       password: string;
       name: string;
       phone?: string;
       intent?: "property_purchase" | "property_sale" | "general";
+      invite?: string | null;
     };
 
     if (!email?.trim() || !password || !name?.trim()) {
@@ -50,10 +52,9 @@ export async function POST(req: NextRequest) {
 
     if (userId) {
       // Link any matters Owen pre-created with this email
-      const { data: linked, error: linkErr } = await admin.rpc("fl_link_pending_matters", {
-        p_user_id: userId,
-        p_email: normalEmail,
-      });
+      const { data: linked, error: linkErr } = isValidInvite(normalEmail, invite)
+        ? await admin.rpc("fl_link_pending_matters", { p_user_id: userId, p_email: normalEmail })
+        : { data: 0, error: null };
       if (linkErr) console.error("fl_link_pending_matters failed:", linkErr.message);
 
       // Only open a fresh intake matter if no pending matters were linked
