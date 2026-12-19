@@ -1180,12 +1180,12 @@ function EmailComposeModal({ to, toName, defaultSubject, context, service, token
 }
 
 // ---------------------------------------------------------------------------
-// PurgeModal â€” shared deletion modal with editable message + reason selector
+// PurgeModal — shared deletion modal with editable message + reason selector
 // ---------------------------------------------------------------------------
 interface PurgeTarget { email: string; name: string | null; clientId?: string | null; }
 function PurgeModal({ target, token, onDone, onClose }: { target: PurgeTarget; token: string; onDone: () => void; onClose: () => void }) {
-  const defaultClientBody = `Following your request to our team, we have permanently removed your account and all associated information from Ferguson Law's systems â€” your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis deletion was carried out in accordance with the Jamaica Data Protection Act. If you did not request this, or believe this was done in error, please contact us immediately at the details below.`;
-  const defaultFirmBody = `Your records have been permanently removed from Ferguson Law's systems â€” your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis was carried out in accordance with the Jamaica Data Protection Act. If you believe this was done in error, please contact us immediately at the details below.`;
+  const defaultClientBody = `Following your request to our team, we have permanently removed your account and all associated information from Ferguson Law's systems — your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis deletion was carried out in accordance with the Jamaica Data Protection Act. If you did not request this, or believe this was done in error, please contact us immediately at the details below.`;
+  const defaultFirmBody = `Your records have been permanently removed from Ferguson Law's systems — your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis was carried out in accordance with the Jamaica Data Protection Act. If you believe this was done in error, please contact us immediately at the details below.`;
   const [reason, setReason] = useState<"admin" | "firm_decision">("admin");
   const [body, setBody] = useState(defaultClientBody);
   const [busy, setBusy] = useState(false);
@@ -1239,7 +1239,7 @@ function PurgeModal({ target, token, onDone, onClose }: { target: PurgeTarget; t
         <select value={reason} onChange={(e) => setReason(e.target.value as "admin" | "firm_decision")}
           style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid #ccc", fontSize: ".82rem", marginBottom: 14 }}>
           <option value="admin">Client requested deletion</option>
-          <option value="firm_decision">Firm decision â€” we are not proceeding</option>
+          <option value="firm_decision">Firm decision — we are not proceeding</option>
         </select>
 
         <label style={{ fontSize: ".78rem", fontWeight: 600, color: "#333", display: "block", marginBottom: 4 }}>Email message to client</label>
@@ -1261,7 +1261,7 @@ function PurgeModal({ target, token, onDone, onClose }: { target: PurgeTarget; t
           </button>
           <button type="button" onClick={doPurge} disabled={busy}
             style={{ padding: "8px 18px", borderRadius: 8, border: "none", background: "#c0392b", color: "#fff", fontSize: ".82rem", fontWeight: 700, cursor: busy ? "default" : "pointer", opacity: busy ? 0.7 : 1 }}>
-            {busy ? "Deletingâ€¦" : "Delete permanently"}
+            {busy ? "Deleting…" : "Delete permanently"}
           </button>
         </div>
       </div>

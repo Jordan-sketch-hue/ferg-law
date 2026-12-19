@@ -1,7 +1,7 @@
 ﻿/* ============================================================
-   Ferguson Law ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â chat widget styles (scoped to .fl-chat*)
+   Ferguson Law — chat widget styles (scoped to .fl-chat*)
    Imported from ChatWidget.tsx. Does not touch globals.css.
-   Reuses the brand tokens (--ink, --gold, --paperÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦) already
+   Reuses the brand tokens (--ink, --gold, --paper…) already
    defined on :root in globals.css.
    ============================================================ */
 
@@ -322,7 +322,7 @@ body.has-sticky-cta .fl-chat-panel  { bottom: 86px; }
 
 @media (max-width: 480px) {
   .fl-chat-panel {
-    /* Four-corner stretch ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no height/width needed, no conflict with dvh */
+    /* Four-corner stretch — no height/width needed, no conflict with dvh */
     position: fixed;
     top: 0;
     right: 0;

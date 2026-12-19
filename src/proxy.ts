@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   } catch {
-    // Fail open â€” a Supabase timeout or error should never bring the site down.
+    // Fail open — a Supabase timeout or error should never bring the site down.
   }
 
   return response;

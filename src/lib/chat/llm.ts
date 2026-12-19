@@ -21,7 +21,7 @@ export type LLMResult =
 const UA = "ferguson-law-bot/1.0";
 
 function apiKey(name: string): string {
-  return (process.env[name] ?? "").replace(/^(?:\uFEFF|ï»¿)+/, "").trim();
+  return (process.env[name] ?? "").replace(/^(?:\uFEFF|﻿)+/, "").trim();
 }
 
 function toOpenAI(system: string, messages: ChatMsg[]) {

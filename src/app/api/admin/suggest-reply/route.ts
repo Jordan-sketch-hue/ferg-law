@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   if (authError || !isAdmin) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 
   const apiKey = (process.env.ANTHROPIC_API_KEY ?? "")
-    .replace(/^(?:\uFEFF|ï»¿)+/, "")
+    .replace(/^(?:\uFEFF|﻿)+/, "")
     .trim();
   const prompt = `You are drafting a professional email reply on behalf of Ferguson Law, a Jamaican law firm specialising in property conveyancing, estate law, and family law. The attorney is Owen K. Ferguson JP.
 

@@ -173,8 +173,8 @@ export async function POST(req: Request) {
     let requestedHuman = false;
     const sideEffects: Record<string, unknown>[] = [];
 
-    // Strip BOM (ï»¿) that Windows/Vercel env occasionally prepends
-    const anthropicKey = process.env.ANTHROPIC_API_KEY?.replace(/^ï»¿/, "");
+    // Strip BOM (﻿) that Windows/Vercel env occasionally prepends
+    const anthropicKey = process.env.ANTHROPIC_API_KEY?.replace(/^﻿/, "");
 
     let anthropicFailed = false;
     if (anthropicKey) {
