@@ -3237,13 +3237,13 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   return (
     <div style={{ display: "flex", height: isMobile ? "auto" : "calc(100vh - 300px)", minHeight: isMobile ? 0 : 400, overflow: "hidden", flexDirection: isMobile ? "column" : "row" }}>
       {/* Inbox list */}
-      <div style={{ width: isMobile ? "100%" : 300, flexShrink: 0, borderRight: isMobile ? "none" : "1px solid rgba(18,16,12,.1)", overflowY: "auto", display: isMobile && (!!selected || composing) ? "none" : "block" }}>
+      <div style={{ width: isMobile ? "100%" : 300, flexShrink: 0, borderRight: isMobile ? "none" : "1px solid rgba(18,16,12,.1)", overflowY: "auto", overflowX: "hidden", display: isMobile && (!!selected || composing) ? "none" : "block" }}>
         {/* Pane toggle */}
         <div style={{ display: "flex", borderBottom: "1px solid rgba(18,16,12,.08)" }}>
           {(["inbox", "sent", "drafts", "junk", "deleted"] as const).map((p) => (
             <button key={p} type="button" onClick={() => { setPane(p); setSearchQuery(""); setSelected(null); setSelectedSent(null); setComposing(false); setReplyOpen(false); }}
-              style={{ flex: 1, padding: "10px 0", border: "none", borderBottom: `2px solid ${pane === p ? GOLD : "transparent"}`,
-                background: "none", fontWeight: pane === p ? 700 : 400, fontSize: ".8rem",
+              style={{ flex: "1 1 auto", minWidth: 0, padding: "10px 2px", border: "none", borderBottom: `2px solid ${pane === p ? GOLD : "transparent"}`,
+                background: "none", fontWeight: pane === p ? 700 : 400, fontSize: ".76rem",
                 color: pane === p ? GREEN : MUTED, cursor: "pointer", textTransform: "capitalize" }}>
               {p}
             </button>
