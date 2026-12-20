@@ -1,1 +1,43 @@
-{"name":"document-platform-next","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"next lint"},"dependencies":{"@aws-sdk/client-s3":"^3.1194.0","@aws-sdk/s3-request-presigner":"^3.1194.0","@hookform/resolvers":"latest","@neondatabase/serverless":"^1.2.2","@radix-ui/react-tabs":"latest","lucide-react":"latest","next":"latest","pdf-lib":"^1.17.1","react":"latest","react-dom":"latest","react-hook-form":"latest","zod":"latest"},"devDependencies":{"@types/node":"latest","@types/react":"latest","@types/react-dom":"latest","typescript":"latest"}}
+{
+  "name": "document-platform-next",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
+    "@hookform/resolvers": "latest",
+    "@neondatabase/serverless": "^1.2.2",
+    "@radix-ui/react-tabs": "latest",
+    "@vinext/cloudflare": "^1.5.1",
+    "lucide-react": "latest",
+    "next": "latest",
+    "pdf-lib": "^1.17.1",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-hook-form": "latest",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.9",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.2.0",
+    "typescript": "latest",
+    "vite": "^8.4.4"
+  },
+  "type": "module"
+}
