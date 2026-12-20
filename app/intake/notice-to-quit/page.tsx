@@ -1,29 +1,4 @@
 'use client'
-
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-
-export default function NoticeToQuitIntake() {
-  const router = useRouter()
-  const [form, setForm] = useState({ landlord: '', tenant: '', address: '', reason: '' })
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [upload, setUpload] = useState('')
-
-  function update(key: string, value: string) { setForm((current) => ({ ...current, [key]: value })) }
-  async function attach(file: File) { setUpload('Preparing secure upload…'); const r=await fetch('/api/storage/upload-url',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({filename:file.name,contentType:file.type})}); const d=await r.json(); if(!r.ok){setUpload(d.error||'Upload unavailable');return} const put=await fetch(d.uploadUrl,{method:'PUT',headers:{'content-type':file.type},body:file}); setUpload(put.ok?`Attached securely: ${file.name}`:'Upload failed') }
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setMessage('')
-    try {
-      const response = await fetch('/api/matters', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ documentType: 'notice_to_quit', jurisdiction: 'Jamaica', intake: { ...form, supportingFile: upload } }) })
-      if (!response.ok) throw new Error('Database is not configured for this preview.')
-      const data = await response.json()
-      setMessage(`Draft saved: ${data.matter.id}`)
-      router.push('/?mode=client&saved=1')
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to save draft.') }
-    finally { setBusy(false) }
-  }
-
-  return <main><header><div className="logo">Document<span>Studio</span></div><small>Ferguson Law Jamaica · controlled pilot</small></header><div className="shell"><section className="card client intake"><label>NOTICE TO QUIT · JAMAICA</label><h1>Start with the essential facts.</h1><p className="muted">This guided draft is not released until the required information is reviewed and verified.</p><form onSubmit={submit}><label>Landlord / owner name<input required value={form.landlord} onChange={e => update('landlord', e.target.value)} /></label><label>Tenant name<input required value={form.tenant} onChange={e => update('tenant', e.target.value)} /></label><label>Property address<textarea required rows={3} value={form.address} onChange={e => update('address', e.target.value)} /></label><label>Reason for notice<textarea required rows={4} value={form.reason} onChange={e => update('reason', e.target.value)} /></label><label>Supporting document (optional)<input type="file" accept="application/pdf,.docx,image/png,image/jpeg" onChange={e=>e.target.files?.[0]&&attach(e.target.files[0])}/></label>{upload&&<p className="muted">{upload}</p>}<div className="notice">Next: save draft → AI gap check → lawyer rubric review → approved output.</div><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save draft and continue'}</button>{message && <p className="saved">{message}</p>}</form></section></div></main>
-}
+import {useState} from 'react'
+import {useRouter} from 'next/navigation'
+export default function Intake(){const router=useRouter();const[form,setForm]=useState({landlord:'',tenant:'',address:'',reason:''});const[step,setStep]=useState(1);const[message,setMessage]=useState('');const[busy,setBusy]=useState(false);function update(k:string,v:string){setForm(x=>({...x,[k]:v}))}async function save(){setBusy(true);const r=await fetch('/api/matters',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({documentType:'notice_to_quit',jurisdiction:'Jamaica',intake:form})});const d=await r.json();setBusy(false);if(r.ok){setMessage(`Draft saved · ${d.ai?.status||'review queued'}`);setTimeout(()=>router.push('/account'),800)}else setMessage(d.error||'Unable to save draft')}const questions=[['landlord','Who is giving the notice?','Landlord or owner name'],['tenant','Who is the notice for?','Tenant name'],['address','Which property is involved?','Full property address'],['reason','What is the reason for the notice?','Explain the situation in plain language']];const q=questions[step-1];return <main className="intake-page"><div className="intake-top"><span className="eyebrow">FERGUSON LAW · GUIDED INTAKE</span><span>Notice to Quit · Jamaica</span></div><div className="intake-layout"><aside><span className="eyebrow">YOUR PROGRESS</span><h1>Start with the facts.</h1><p>Answer one question at a time. Your draft stays locked until the required review steps are complete.</p><div className="step-list">{questions.map((x,i)=><div className={step===i+1?'current':step>i+1?'done':''} key={x[0]}><b>0{i+1}</b><span>{x[2]}</span></div>)}</div></aside><section className="intake-card"><span className="eyebrow">STEP 0{step} OF 04</span><h2>{q[1]}</h2><p className="muted">{q[2]}</p>{q[0]==='address'||q[0]==='reason'?<textarea autoFocus rows={6} value={form[q[0] as keyof typeof form]} onChange={e=>update(q[0],e.target.value)} placeholder="Type your answer here…"/>:<input autoFocus value={form[q[0] as keyof typeof form]} onChange={e=>update(q[0],e.target.value)} placeholder="Type your answer here…"/>}<div className="intake-actions">{step>1&&<button onClick={()=>setStep(step-1)}>Back</button>}{step<4?<button className="primary" onClick={()=>setStep(step+1)}>Continue</button>:<button className="primary" disabled={busy} onClick={save}>{busy?'Saving…':'Save draft and review'}</button>}</div>{message&&<p className="saved">{message}</p>}<div className="intake-reassurance"><b>What happens next</b><span>AI gap check → lawyer rubric → approved output</span></div></section></div></main>}
