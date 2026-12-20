@@ -1,0 +1,4 @@
+import { NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
+import { createUploadUrl } from '../../../../lib/storage';
+export async function POST(request:Request){const body=await request.json();const name=String(body.filename||'document');const type=String(body.contentType||'application/octet-stream');if(!['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/png','image/jpeg'].includes(type))return NextResponse.json({error:'Unsupported file type'},{status:400});try{const key=`private/intake/${randomUUID()}-${name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;return NextResponse.json({key,uploadUrl:await createUploadUrl(key,type),expiresIn:600});}catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Storage unavailable'},{status:503});}}

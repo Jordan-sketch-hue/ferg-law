@@ -1,0 +1,3 @@
+import { NextResponse } from 'next/server';
+import { getDb } from '../../../lib/db';
+export async function GET(){const checks={database:!!getDb(),claude:!!process.env.ANTHROPIC_API_KEY,cuade:!!(process.env.CUADE_API_URL&&process.env.CUADE_API_KEY),wipay:!!(process.env.WIPAY_API_BASE_URL&&process.env.WIPAY_API_KEY),handypay:!!(process.env.HANDYPAY_API_BASE_URL&&process.env.HANDYPAY_API_KEY),wipayWebhook:!!process.env.WIPAY_WEBHOOK_SECRET,handypayWebhook:!!process.env.HANDYPAY_WEBHOOK_SECRET,storage:!!(process.env.R2_BUCKET&&process.env.R2_ACCESS_KEY_ID&&process.env.R2_SECRET_ACCESS_KEY)};const ready=checks.database&&checks.claude;return NextResponse.json({ready,checks,mode:ready?'controlled_pilot':'configuration_required'}, {status:ready?200:503})}

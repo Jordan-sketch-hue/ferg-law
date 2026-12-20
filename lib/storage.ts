@@ -1,0 +1,4 @@
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+export function storageClient(){const endpoint=process.env.R2_ENDPOINT;const bucket=process.env.R2_BUCKET;if(!endpoint||!bucket||!process.env.R2_ACCESS_KEY_ID||!process.env.R2_SECRET_ACCESS_KEY) return null;return {bucket,client:new S3Client({region:'auto',endpoint,credentials:{accessKeyId:process.env.R2_ACCESS_KEY_ID,secretAccessKey:process.env.R2_SECRET_ACCESS_KEY}})};}
+export async function createUploadUrl(key:string,contentType:string){const storage=storageClient();if(!storage)throw new Error('R2 storage is not configured');const command=new PutObjectCommand({Bucket:storage.bucket,Key:key,ContentType:contentType,ServerSideEncryption:'AES256'});return getSignedUrl(storage.client,command,{expiresIn:600});}
