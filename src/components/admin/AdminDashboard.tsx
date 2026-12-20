@@ -10,6 +10,7 @@
  * and pass it as the `p_token` arg on every call.
  */
 
+import KycOfficeReview from "./KycOfficeReview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { createClient } from "@/lib/supabase/client";
@@ -5768,6 +5769,7 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                       </div>
                     </>
                   )}
+                  {activeMatter && <KycOfficeReview key={activeMatter.client_id} token={token ?? ""} clientId={activeMatter.client_id} />}
                 </div>
               )}
 

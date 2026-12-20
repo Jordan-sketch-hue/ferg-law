@@ -77,6 +77,9 @@ export async function purgeClientData(opts: {
     const { count } = await admin.from("fl_client_kyc").delete({ count: "exact" }).eq("client_id", opts.clientId);
     bump("fl_client_kyc", count);
 
+    const { count: reviewCount } = await admin.from("fl_kyc_office_reviews").delete({ count: "exact" }).eq("client_id", opts.clientId);
+    bump("fl_kyc_office_reviews", reviewCount);
+
     const { count: contactCount } = await admin.from("fl_client_contacts").delete({ count: "exact" }).eq("client_id", opts.clientId);
     bump("fl_client_contacts", contactCount);
   }

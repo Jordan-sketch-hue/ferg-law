@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import KycDeclaration from "./KycDeclaration";
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -1964,13 +1965,14 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
           )}
 
           <div style={{ marginTop: 20 }}>
+            <KycDeclaration entity={kycType === "entity"} />
             <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
               <input type="checkbox" required
                 checked={kycType === "individual" ? ind.aml_declared : ent.aml_declared}
                 onChange={e => kycType === "individual" ? setI("aml_declared", e.target.checked) : setE("aml_declared", e.target.checked)}
                 style={{ marginTop: 3, flexShrink: 0, accentColor: "var(--gold)", width: 16, height: 16 }} />
               <span style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55 }}>
-                {kycType === "individual" ? "I" : "We"} declare that the information in this declaration is true, accurate and complete; that the funds and assets involved come from legitimate and lawful sources and are not proceeds of crime or connected with money laundering or terrorist financing; that {kycType === "individual" ? "I am not" : "we are not"} knowingly using Ferguson Law to facilitate money laundering, terrorist financing, sanctions evasion or any other unlawful activity; that any person or entity acted for and any beneficial ownership interests have been disclosed; and that Ferguson Law will be told promptly of material changes and given further information reasonably requested. {kycType === "individual" ? "I" : "We"} acknowledge that Ferguson Law may decline, suspend or terminate its services where due diligence cannot be completed, and may be required or permitted by law to disclose information to competent authorities, subject to legal professional privilege.
+                {kycType === "individual" ? "I have read and confirm the declaration above." : "We have read and confirm the declaration above."}
               </span>
             </label>
           </div>
