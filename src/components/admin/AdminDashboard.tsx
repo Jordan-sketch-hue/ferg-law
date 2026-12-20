@@ -11,6 +11,7 @@
  */
 
 import KycOfficeReview from "./KycOfficeReview";
+import { GLC_ENTITY, GLC_INDIVIDUAL } from "@/lib/kyc-glc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { createClient } from "@/lib/supabase/client";
@@ -5742,6 +5743,17 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                           </div>
                         ))}
                       </div>
+                      {(() => {
+                        const g = (kyc.glc_details ?? {}) as Record<string, string>;
+                        const rows = (kyc.kyc_type === "entity" ? GLC_ENTITY : GLC_INDIVIDUAL).filter(([k]) => g[k]);
+                        const links = [["Proof of address", kyc.proof_of_address_url as string | undefined], ["Incorporation documents", g.incorporation_url]].filter(([, u]) => u);
+                        return (
+                          <div style={{ marginBottom: 16, fontSize: 13 }}>
+                            {rows.map(([k, l]) => <div key={k} style={{ marginBottom: 8 }}><div style={{ fontSize: 11, color: MUTED }}>{l}</div><div style={{ color: INK, whiteSpace: "pre-wrap" }}>{g[k]}</div></div>)}
+                            {links.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noopener" style={{ display: "block", color: "#8a6a22", fontWeight: 600 }}>View: {l}</a>)}
+                          </div>
+                        );
+                      })()}
                       {kyc.is_pep && kyc.pep_details && (
                         <div style={{ marginBottom: 16, padding: "10px 14px", background: "#fbeaea", borderRadius: 10, fontSize: 13 }}>
                           <strong>PEP details:</strong> {kyc.pep_details}

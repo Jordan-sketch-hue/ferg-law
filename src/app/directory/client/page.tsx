@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import KycDeclaration from "./KycDeclaration";
+import GlcDetails from "./GlcDetails";
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -71,6 +72,8 @@ interface KycRecord {
   signature_capacity?: string | null;
   signing_entity_name?: string | null;
   previous_name: string | null;
+  glc_details?: Record<string, string> | null;
+  proof_of_address_url?: string | null;
   employer: string | null;
   mailing_address: string | null;
   phone_1: string | null;
@@ -910,10 +913,10 @@ function ClientDashboardInner() {
                 onKycSubmit={async (fields) => {
                   setKycSubmitting(true); setKycError(null); setKycOk(false);
                   try {
-                    const uploads = [["file", fields.id_doc_file], ["id2_file", fields.id2_doc_file], ["entity_resolution_file", fields.entity_resolution_file]]
+                    const uploads = [["file", fields.id_doc_file], ["id2_file", fields.id2_doc_file], ["entity_resolution_file", fields.entity_resolution_file], ["proof_of_address_file", fields.proof_of_address_file], ["incorporation_file", fields.incorporation_file]]
                       .filter((u): u is [string, File] => u[1] instanceof File);
                     const payload = { ...fields };
-                    delete payload.id_doc_file; delete payload.id2_doc_file; delete payload.entity_resolution_file;
+                    delete payload.id_doc_file; delete payload.id2_doc_file; delete payload.entity_resolution_file; delete payload.proof_of_address_file; delete payload.incorporation_file;
                     let init: RequestInit = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
                     if (uploads.length > 0) {
                       const fd = new FormData();
@@ -1478,6 +1481,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
     if (kyc.entity_authorised_signatories?.length) setSignatories(kyc.entity_authorised_signatories);
   }, [kyc]);
 
+  const [glc, setGlc] = useState<Record<string, string>>(kyc?.glc_details ?? {});
+  const [glcFiles, setGlcFiles] = useState<Record<string, File | undefined>>({});
+  useEffect(() => { setGlc(kyc?.glc_details ?? {}); }, [kyc]);
   const setI = (k: string, v: string | boolean) => setInd(f => ({ ...f, [k]: v }));
   const setE = (k: string, v: string | boolean) => setEnt(f => ({ ...f, [k]: v }));
 
@@ -1503,10 +1509,10 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (kycType === "individual") {
-      await onSubmit({ ...ind, kyc_type: "individual" });
+      await onSubmit({ ...ind, ...glcFiles, glc_details: JSON.stringify(glc), kyc_type: "individual" });
     } else {
       await onSubmit({
-        ...ent, kyc_type: "entity",
+        ...ent, ...glcFiles, glc_details: JSON.stringify(glc), kyc_type: "entity",
         entity_principal_contact: JSON.stringify({ name: ent.entity_principal_contact_name, title: ent.entity_principal_contact_title, phone: ent.entity_principal_contact_phone, email: ent.entity_principal_contact_email }),
         entity_chairman: JSON.stringify({ name: ent.chairman_name, phone: ent.chairman_phone, email: ent.chairman_email }),
         entity_directors: JSON.stringify(directors),
@@ -1716,7 +1722,7 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                   <input type="checkbox" checked={ind.is_pep} onChange={e => setI("is_pep", e.target.checked)}
                     style={{ marginTop: 3, flexShrink: 0, accentColor: "var(--gold)", width: 16, height: 16 }} />
                   <span style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55 }}>
-                    I am, or have been within the last 12 months, a Politically Exposed Person (PEP) - a senior government official, judge, senior military officer, state enterprise executive, senior political party official, or a close family member or known associate of one.
+                    I am, or a close relative or close associate of mine is or has at any time been, a Politically Exposed Person (PEP): a Head of State or Government, member of Parliament, Minister, member of the judiciary, military officer above the rank of captain, Assistant Commissioner of Police or higher, Permanent Secretary, Chief Technical Director, chief officer of a Ministry, department, executive agency or statutory body, director or chief executive of a government-controlled company, political party official, or senior manager of an international organisation.
                   </span>
                 </label>
                 {ind.is_pep && (
@@ -1814,9 +1820,9 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                 </button>
               </KycSection>
 
-              <KycSection label="C. Beneficial Owners (25% or more)">
+              <KycSection label="C. Beneficial Owners (10% or more)">
                 <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 10, lineHeight: 1.55 }}>
-                  Under the FATF Recommendations and Jamaica&apos;s Proceeds of Crime Act, Ferguson Law is required to identify all individuals who ultimately own or control 25% or more of this entity.
+                  Under the FATF Recommendations and Jamaica&apos;s Proceeds of Crime Act, Ferguson Law is required to identify all individuals who ultimately own or control 10% or more of this entity.
                 </p>
                 {owners.map((o, i) => (
                   <div key={i} style={{ padding: "12px 14px", borderRadius: 10, border: "1px solid var(--line)", background: "#fafaf8", marginBottom: 10 }}>
@@ -1902,7 +1908,7 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                   <input type="checkbox" checked={ent.entity_has_pep_director} onChange={e => setE("entity_has_pep_director", e.target.checked)}
                     style={{ marginTop: 3, flexShrink: 0, accentColor: "var(--gold)", width: 16, height: 16 }} />
                   <span style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.55 }}>
-                    One or more directors, beneficial owners, or authorised signatories of this entity is, or has been within the last 12 months, a Politically Exposed Person (PEP).
+                    One or more directors, beneficial owners, or authorised signatories of this entity is, or has at any time been, a Politically Exposed Person (PEP), or is a close relative or close associate of one.
                   </span>
                 </label>
                 {ent.entity_has_pep_director && (
@@ -1963,6 +1969,12 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
               </KycSection>
             </div>
           )}
+
+          <GlcDetails
+            entity={kycType === "entity"} values={glc} inputStyle={inpStyle} proofUrl={kyc?.proof_of_address_url}
+            onChange={(k, v) => setGlc(g => ({ ...g, [k]: v }))}
+            onFile={(k, f) => setGlcFiles(x => ({ ...x, [k]: f }))}
+          />
 
           <div style={{ marginTop: 20 }}>
             <KycDeclaration entity={kycType === "entity"} />

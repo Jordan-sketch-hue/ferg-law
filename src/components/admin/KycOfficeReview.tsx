@@ -8,6 +8,15 @@ const ITEMS: [string, string, string[]][] = [
   ["screening", "PEP / sanctions screening", ["Completed", "Pending"]],
   ["risk", "Client / matter risk assessment", ["Low", "Medium", "High"]],
   ["edd", "Enhanced due diligence", ["Required", "Not required"]],
+  ["valid_id", "Valid ID presented", ["Yes", "No", "N/A"]],
+  ["certified_copy", "Certified copy of ID (non face-to-face clients)", ["Yes", "No", "N/A"]],
+  ["proof_address", "Proof of address presented", ["Yes", "No", "N/A"]],
+  ["company_docs", "Company documents and directors' IDs presented", ["Yes", "No", "N/A"]],
+  ["coj_search", "Companies Office search (overseas company)", ["Yes", "No", "N/A"]],
+  ["docs_complete", "All supporting documents at hand", ["Yes", "No", "N/A"]],
+  ["screening_hit", "Sanctions search returned a result", ["Yes", "No"]],
+  ["questionnaire", "GLC risk factor questionnaire completed", ["Yes", "No"]],
+  ["attorney_signoff", "High risk: responsible attorney satisfied to proceed", ["Yes", "No", "N/A"]],
 ];
 
 export default function KycOfficeReview({ token, clientId }: { token: string; clientId: string }) {
@@ -59,6 +68,9 @@ export default function KycOfficeReview({ token, clientId }: { token: string; cl
         <label style={{ fontSize: 12 }}>Reviewed by<input value={by} onChange={e => setBy(e.target.value)} style={input} /></label>
         <label style={{ fontSize: 12 }}>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} style={input} /></label>
       </div>
+      <a href="https://www.generallegalcouncil.org/wp-content/uploads/glc-client-risk-factor-questionnaire.pdf" target="_blank" rel="noopener" style={{ display: "inline-block", marginTop: 10, fontSize: 12 }}>
+        Open the GLC risk factor questionnaire (keep the completed copy on the file)
+      </a>
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
         <button type="button" onClick={save} disabled={!ready}
           style={{ background: "#10211c", color: "#e9d9ae", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer", opacity: ready ? 1 : .5 }}>

@@ -18,6 +18,7 @@ const INDIVIDUAL_SELECT = [
   "third_party_name","third_party_relationship","third_party_reason","beneficial_own_declaration",
   "matter_type","email_1","email_2","client_role","signatory_name","signature_capacity","signing_entity_name",
   "entity_mailing_address","entity_phone","entity_email","entity_principal_contact","entity_chairman",
+  "glc_details","proof_of_address_url",
 ];
 // Text answers from the firm's KYC/AML declaration, stored as submitted.
 const DECLARATION_FIELDS = [
@@ -68,6 +69,8 @@ export async function POST(req: NextRequest) {
   let id_doc_url: string | null = null;
   let id2_doc_url: string | null = null;
   let entity_resolution_url: string | null = null;
+  let proof_of_address_url: string | null = null;
+  let incorporation_url: string | null = null;
 
   if (contentType.includes("multipart/form-data")) {
     const fd = await req.formData();
@@ -109,7 +112,7 @@ export async function POST(req: NextRequest) {
       entity_pep_details: getString("entity_pep_details") || null,
     };
 
-    for (const key of [...DECLARATION_FIELDS, "beneficial_own_declaration", "entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman"]) {
+    for (const key of [...DECLARATION_FIELDS, "beneficial_own_declaration", "entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman", "glc_details"]) {
       fields[key] = getString(key);
     }
 
@@ -123,7 +126,7 @@ export async function POST(req: NextRequest) {
       if (upErr) return null;
       const { data: signed } = await admin.storage
         .from("fl-matter-files")
-        .createSignedUrl(path, 60 * 60 * 24 * 365);
+        .createSignedUrl(path, 60 * 60 * 24 * 365 * 10); // AML records are kept for years
       return signed?.signedUrl ?? null;
     };
 
@@ -133,6 +136,12 @@ export async function POST(req: NextRequest) {
     const file2 = fd.get("id2_file");
     if (file2 instanceof File && file2.size > 0) id2_doc_url = await uploadFile(file2, "id2_doc");
 
+    const proof = fd.get("proof_of_address_file");
+    if (proof instanceof File && proof.size > 0) proof_of_address_url = await uploadFile(proof, "proof_of_address");
+
+    const inc = fd.get("incorporation_file");
+    if (inc instanceof File && inc.size > 0) incorporation_url = await uploadFile(inc, "incorporation");
+
     const resFile = fd.get("entity_resolution_file");
     if (resFile instanceof File && resFile.size > 0) entity_resolution_url = await uploadFile(resFile, "entity_resolution");
 
@@ -141,7 +150,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Arrays and objects arrive as JSON strings from both the multipart and JSON paths.
-  for (const key of ["entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman"]) {
+  for (const key of ["entity_directors", "entity_beneficial_owners", "entity_authorised_signatories", "entity_principal_contact", "entity_chairman", "glc_details"]) {
     if (typeof fields[key] === "string") {
       try { fields[key] = JSON.parse(fields[key] || "null"); } catch { fields[key] = null; }
     }
@@ -163,7 +172,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please provide the entity name." }, { status: 400 });
     }
     if (!fields.entity_beneficial_owners || (fields.entity_beneficial_owners as unknown[]).length === 0) {
-      return NextResponse.json({ error: "Please list all beneficial owners with 25% or more ownership." }, { status: 400 });
+      return NextResponse.json({ error: "Please list all beneficial owners with 10% or more ownership." }, { status: 400 });
     }
     if (fields.entity_has_pep_director && !fields.entity_pep_details?.toString().trim()) {
       return NextResponse.json({ error: "Please provide PEP details for the relevant director or owner." }, { status: 400 });
@@ -215,6 +224,8 @@ export async function POST(req: NextRequest) {
     beneficial_own_declaration: fields.beneficial_own_declaration === "other" ? "other" : "self",
     entity_principal_contact: fields.entity_principal_contact ?? null,
     entity_chairman: fields.entity_chairman ?? null,
+    glc_details: { ...((fields.glc_details as Record<string, string>) ?? {}), ...(incorporation_url ? { incorporation_url } : {}) },
+    ...(proof_of_address_url ? { proof_of_address_url } : {}),
     submitted_at: new Date().toISOString(),
     status: "submitted",
   };
