@@ -39,3 +39,9 @@ Stage 3 — controlled pilot prototype. This is an isolated preview, not Ferguso
 - Configure Cloudflare runtime secrets and provider credentials.
 - Complete mobile, accessibility, privacy and security QA.
 - Obtain Ferguson Law approval before any production promotion.
+
+## Latest implementation pass
+- Account workspace and private lawyer review now use the responsive Ferguson editorial shell.
+- Public root verified HTTP 200 and contains no old matter/rubric/review-cockpit scaffold.
+- Preview redeployed after a successful vinext production build.
+- Production Ferguson Law site was not modified.
