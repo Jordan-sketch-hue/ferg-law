@@ -19,6 +19,7 @@
  *
  * Best-effort side writes (lead mirror, email) never fail the booking.
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { serviceDuration, TZ } from "@/lib/booking/availability";
@@ -27,7 +28,6 @@ import { fullWhenLabel, dateChipLabel, slotTimeLabel } from "@/lib/booking/forma
 import { sendBookingConfirmation } from "@/lib/email/send";
 import { logReminderEvent } from "@/lib/attention/reminderLog";
 import { notifyOwenBusinessWA } from "@/lib/wa-notify";
-import { sendWhatsAppText } from "@/lib/whatsapp.server";
 import { pushToAdmins } from "@/lib/push";
 import { consultFee } from "@/lib/payments/fees";
 import { createPayment } from "@/lib/payments/wipay";
@@ -238,10 +238,7 @@ export async function POST(req: NextRequest) {
       }
 
 
-      // WA confirmation to client
-      const waConf =
-        `*Ferguson Law* — Booking Confirmed\n\nHi ${name}, your *${title}* consultation is confirmed.\n\n${whenLabel}\n\n${meetLine}\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
-      void sendWhatsAppText(phone, waConf);
+      if (insertedFree?.id) await sendClientWA(supabase, insertedFree.id, "confirmation", meeting?.url);
       // Notify Owen (email + WhatsApp)
       const owenSubject = `New Booking (Free): ${name} — ${title}`;
       const owenBody = `New free booking\n\nRef: ${ref}\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nService: ${title}\nWhen: ${whenLabel}\nMeet by: ${meeting ? `Video ${meeting.url}` : "WhatsApp call"}\nNotes: ${notes || "—"}`;
@@ -275,7 +272,7 @@ export async function POST(req: NextRequest) {
           email_id: null,
         });
       } catch { /* swallow — notification already sent */ }
-      void notifyOwenBusinessWA(`NEW BOOKING (free) — ${meeting ? "VIDEO" : "WHATSAPP"} CONSULTATION\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nPhone: ${phone}${meeting ? `\nMeeting: ${meeting.url}` : ""}\nRef: ${ref}`);
+      await notifyOwenBusinessWA(`NEW BOOKING (free) — ${meeting ? "VIDEO" : "WHATSAPP"} CONSULTATION\nName: ${name}\nService: ${title}\nWhen: ${whenLabel}\nPhone: ${phone}${meeting ? `\nMeeting: ${meeting.url}` : ""}\nRef: ${ref}`);
       void pushToAdmins(`New Booking — ${name}`, `${title} · ${whenLabel}`, "/admin?tab=bookings", "fl-booking");
 
       return Response.json({

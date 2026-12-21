@@ -4,6 +4,7 @@
  * saves it, and emails the client the new link.
  * Body: { token, ref }
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { createMeetingRoom } from "@/lib/meetings/create";
@@ -62,6 +63,8 @@ export async function POST(req: NextRequest) {
       errorMessage: "ok" in send && !send.ok ? send.error : null,
     });
   }
+
+  await sendClientWA(admin, appt.id, "link_updated", meeting.url);
 
   return Response.json({ ok: true, url: meeting.url, provider: meeting.provider });
 }

@@ -12,6 +12,7 @@
  * Idempotent: if the payments row is already 'paid' we skip the writes + email,
  * so re-hitting the URL never double-confirms or double-sends.
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { parseReturn } from "@/lib/payments/wipay";
@@ -20,7 +21,6 @@ import { sendBookingConfirmation } from "@/lib/email/send";
 import { logReminderEvent } from "@/lib/attention/reminderLog";
 
 import { createMeetingRoom } from "@/lib/meetings/create";
-import { sendWhatsAppText } from "@/lib/whatsapp.server";
 import { notifyOwenBusinessWA } from "@/lib/wa-notify";
 
 function normaliseOrderId(value: string | undefined): string | null {
@@ -133,18 +133,9 @@ export async function GET(req: NextRequest) {
       /* swallow — payment already settled */
     }
 
-    // WA confirmation to client (paid booking)
-    const { data: apptPhone } = await supabase.from("appointments").select("phone").eq("ref", ref).maybeSingle();
-    const clientPhone = (apptPhone?.phone as string | null) ?? null;
-    if (clientPhone) {
-      const whenLabel = row.r_starts ? fullWhenLabel(row.r_starts) : "";
-      const waConf =
-        `*Ferguson Law* — Booking Confirmed\n\nHi ${row.r_name || "there"}, your *${row.r_service || "consultation"}* is confirmed.\n\n${whenLabel}` +
-        (meetingUrl ? `\nZoom: ${meetingUrl}` : ``) +
-        `\n\nRef: ${ref}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_Powered by J Supreme Tech_`;
-      void sendWhatsAppText(clientPhone, waConf);
-    }
-    void notifyOwenBusinessWA(`PAID BOOKING\nName: ${row.r_name || "—"}\nService: ${row.r_service || "—"}\nRef: ${ref}`);
+    const { data: paid } = await supabase.from("appointments").select("id").eq("ref", ref).maybeSingle();
+    if (paid) await sendClientWA(supabase, paid.id as string, "confirmation", meetingUrl);
+    await notifyOwenBusinessWA(`PAID BOOKING\nName: ${row.r_name || "—"}\nService: ${row.r_service || "—"}\nRef: ${ref}`);
   }
 
   return redirect(req, ref, "paid");

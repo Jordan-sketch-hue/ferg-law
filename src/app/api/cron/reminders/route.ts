@@ -14,6 +14,7 @@
  * Auth: when CRON_SECRET is set, Vercel sends `Authorization: Bearer <secret>`;
  * we reject anything else so the endpoint can't be triggered by the public.
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { formatInTimeZone } from "date-fns-tz";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -21,7 +22,6 @@ import { sendBookingReminder, sendAdminDigest, sendAdminAttendanceAlert } from "
 import { fullWhenLabel } from "@/lib/booking/format";
 import { TZ } from "@/lib/booking/availability";
 import { notifyOwenBusinessWA } from "@/lib/wa-notify";
-import { sendWhatsAppText } from "@/lib/whatsapp.server";
 import { pushToAdmins } from "@/lib/push";
 
 export const runtime = "nodejs";
@@ -144,35 +144,7 @@ export async function GET(req: NextRequest) {
         ];
         void notifyOwenBusinessWA(waLines.join("\n"));
 
-        // WA reminder to client -- phone lives on appointments, not fl_clients
-        if (row.email) {
-          const { data: apptPhoneRow } = await supabase
-            .from("appointments")
-            .select("phone")
-            .eq("ref", row.ref)
-            .maybeSingle();
-          const clientPhone = (apptPhoneRow?.phone as string | null) ?? null;
-          if (clientPhone) {
-            const videoLine = meetingUrl ? `\n\nZoom: ${meetingUrl}` : `\n\nOwen will call you on WhatsApp at your appointment time. Please ensure WhatsApp is open.`;
-            const waReminder = `*Ferguson Law* — Appointment Reminder\n\nHi ${row.name || "there"}, your *${row.service || "consultation"}* is ${kindLabel[kind] ?? kind}.\n\n${fullWhenLabel(row.starts_at ?? "")}${videoLine}\n\n-----------------\n_On behalf of Ferguson Law Firm_\n_(876) 320-0235 | WhatsApp_\n_Powered by J Supreme Tech_`;
-            const waSend = await sendWhatsAppText(clientPhone, waReminder);
-            if (appointmentId) {
-              const waStatus = "skipped" in waSend ? "skipped" : waSend.ok ? "sent" : "failed";
-              await supabase.rpc("fl_admin_log_reminder", {
-                p_token: token,
-                p_appointment_id: appointmentId,
-                p_appointment_ref: row.ref,
-                p_reminder_type: kind,
-                p_channel: "whatsapp",
-                p_destination: clientPhone,
-                p_status: waStatus,
-                p_for_starts_at: row.starts_at,
-                p_provider_message_id: null,
-                p_error_message: "ok" in waSend && !waSend.ok ? waSend.error : null,
-              });
-            }
-          }
-        }
+        if (appointmentId) await sendClientWA(supabase, appointmentId, kind, meetingUrl);
       }
     }
   }

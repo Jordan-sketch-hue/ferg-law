@@ -5,6 +5,8 @@
  * wall-clock string with no zone, always interpreted as Jamaica time (so this
  * works correctly no matter what timezone the admin's browser is in).
  */
+import { notifyOwenBusinessWA } from "@/lib/wa-notify";
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { fromZonedTime } from "date-fns-tz";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
@@ -65,6 +67,10 @@ export async function POST(req: NextRequest) {
       errorMessage: "ok" in send && !send.ok ? send.error : null,
     });
   }
+
+  const admin = createAdminClient();
+  await sendClientWA(admin, appt.id, "rescheduled");
+  await notifyOwenBusinessWA(`BOOKING MOVED\nName: ${appt.name ?? "Client"}\nNew time: ${fullWhenLabel(starts_at)}\nRef: ${appt.ref}`);
 
   return Response.json({ ok: true, starts_at, appointment: Array.isArray(data) ? data[0] : data });
 }

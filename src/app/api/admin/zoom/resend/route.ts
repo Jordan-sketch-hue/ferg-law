@@ -3,6 +3,7 @@
  * Re-sends the booking confirmation email (with the existing call link) to the client.
  * Body: { token, ref }
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { sendBookingConfirmation } from "@/lib/email/send";
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest) {
 
   const appt = ((data ?? []) as ApptRow[]).find(r => r.id === id);
   if (!appt) return Response.json({ ok: false, error: "Booking not found." }, { status: 404 });
-  if (!appt.email) return Response.json({ ok: false, error: "This booking has no email on file." }, { status: 400 });
+  await sendClientWA(createAdminClient(), appt.id, "confirmation");
+  if (!appt.email) return Response.json({ ok: false, error: "This booking has no email on file. WhatsApp was attempted." }, { status: 400 });
 
   const meetingUrl = appt.meta?.meeting_url ?? appt.meta?.zoom_url ?? undefined;
   const result = await sendBookingConfirmation({

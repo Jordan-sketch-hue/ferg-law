@@ -2,6 +2,8 @@
  * POST /api/admin/zoom/cancel
  * Cancels a booking and emails the client. Body: { token, ref }
  */
+import { notifyOwenBusinessWA } from "@/lib/wa-notify";
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { sendBookingUpdate } from "@/lib/email/send";
@@ -51,6 +53,9 @@ export async function POST(req: NextRequest) {
       errorMessage: "ok" in send && !send.ok ? send.error : null,
     });
   }
+
+  await sendClientWA(createAdminClient(), appt.id, "cancelled");
+  await notifyOwenBusinessWA(`BOOKING CANCELLED\nName: ${appt.name ?? "Client"}\nTime: ${fullWhenLabel(appt.starts_at)}\nRef: ${appt.ref}`);
 
   return Response.json({ ok: true });
 }

@@ -4,6 +4,7 @@
  * Inserts a CONFIRMED appointment (no payment), generates a Jitsi meeting link,
  * and optionally emails the client.
  */
+import { sendClientWA } from "@/lib/client-wa.server";
 import { NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { createMeetingRoom } from "@/lib/meetings/create";
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
     } catch { /* swallow — booking already saved */ }
   }
 
+  if (inserted?.id) await sendClientWA(admin, inserted.id, "confirmation", meetingUrl);
+
   // Notify staff — email + WhatsApp + push
   const staffEmail = process.env.FERGUSON_STAFF_EMAIL || "contact@fergusonlawja.com";
   const resendKey = process.env.RESEND_API_KEY;
@@ -143,7 +146,7 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
   }
 
-  void notifyOwenBusinessWA(`NEW BOOKING (Admin)
+  await notifyOwenBusinessWA(`NEW BOOKING (Admin)
 Name: ${name}
 Phone: ${phone || "not provided"}
 Service: ${title}

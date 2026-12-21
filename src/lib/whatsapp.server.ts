@@ -11,8 +11,10 @@ export type SendResult =
 
 /** Normalise any phone string to a Baileys JID (e.g. "18768405862@s.whatsapp.net"). */
 function toJid(phone: string): string | null {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 7) return null;
+  // "00" is the international dialling prefix (0044... is +44...), not part of the number.
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  // A leading 0 means a local number with no country code: it cannot be delivered.
+  if (digits.length < 7 || digits.startsWith("0")) return null;
   // Numbers <= 10 digits without a leading country code get +1 (JA 876/658, NANP 10-digit)
   // Numbers already 11+ digits (international E.164 without +) are used as-is
   const e164 = digits.length <= 10 && !digits.startsWith("1") ? "1" + digits : digits;
