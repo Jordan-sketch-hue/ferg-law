@@ -1,0 +1,2 @@
+import Link from 'next/link'
+export default function Contact(){return <main className="info-page"><span className="eyebrow">CONTACT FERGUSON LAW</span><h1>Start with the right conversation.</h1><p>For a quick question, use WhatsApp. For a matter that needs context, book a complimentary consultation.</p><div className="public-actions"><Link href="/booking">Book a consultation</Link><a href="https://wa.me/18763200235?text=Hi%20Ferguson%20Law%2C%20I%20have%20a%20question">WhatsApp a question</a></div></main>}
