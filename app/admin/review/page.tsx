@@ -1,8 +1,9 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export default function AdminReview() {
-  const [id, setId] = useState(''); const [data, setData] = useState<any>(null); const [error, setError] = useState('')
+  const [id, setId] = useState(''); const [data, setData] = useState<any>(null); const [queue, setQueue] = useState<any[]>([]); const [error, setError] = useState('')
+  useEffect(()=>{fetch('/api/admin/matters').then(r=>r.ok?r.json():null).then(d=>d&&setQueue(d.matters||[]))},[])
   async function load(e: React.FormEvent) { e.preventDefault(); setError(''); const r = await fetch(`/api/matters/${id}`); const json = await r.json(); if (!r.ok) setError(json.error || 'Unable to load matter'); else setData(json) }
   async function confirm(itemId: string) { await fetch(`/api/matters/${id}`, { method:'PATCH', headers:{'content-type':'application/json'}, body:JSON.stringify({ rubricItemId:itemId, state:'confirmed' }) }); const r=await fetch(`/api/matters/${id}`); setData(await r.json()) }
   async function whatsapp(){const r=await fetch(`/api/matters/${id}/whatsapp`,{method:'POST'});const d=await r.json();if(d.url)window.open(d.url,'_blank')}
