@@ -45,3 +45,8 @@ Stage 3 — controlled pilot prototype. This is an isolated preview, not Ferguso
 - Public root verified HTTP 200 and contains no old matter/rubric/review-cockpit scaffold.
 - Preview redeployed after a successful vinext production build.
 - Production Ferguson Law site was not modified.
+
+## CRM queue pass
+- Protected `/api/admin/matters` endpoint added for owner/admin reviewers.
+- Private review cockpit now loads a queue with payment, rubric completion and blocking-gap indicators.
+- Client account remains isolated from `/admin/review`.
