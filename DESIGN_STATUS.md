@@ -50,3 +50,7 @@ Stage 3 — controlled pilot prototype. This is an isolated preview, not Ferguso
 - Protected `/api/admin/matters` endpoint added for owner/admin reviewers.
 - Private review cockpit now loads a queue with payment, rubric completion and blocking-gap indicators.
 - Client account remains isolated from `/admin/review`.
+
+## CMS/CRM foundation pass
+- Added migration `db/migrations/002_cms_crm.sql` for CMS services/media/revisions and CRM contacts, enquiries, tasks, notes and follow-ups.
+- API/UI modules and production auth are still required before these tables are exposed to users.
