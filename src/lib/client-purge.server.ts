@@ -1,4 +1,8 @@
 /**
+ * EXCEPTION: anti-money-laundering records are kept for seven years. A client
+ * with KYC or a matter is copied to fl_aml_retention, and their ID and matter
+ * files stay in Storage, before anything is deleted.
+ *
  * Client data purge / export — the single source of truth for "everywhere a
  * Ferguson Law client's data can live."
  *
@@ -26,10 +30,64 @@ export interface PurgeSummary {
   deleted: Record<string, number>;
   storageFilesDeleted: number;
   authUserDeleted: boolean;
+  /** Set when AML records were retained; null for someone who was never a client. */
+  retainedUntil: string | null;
+}
+
+const RETENTION_YEARS = 7;
+
+async function filesUnder(admin: ReturnType<typeof createAdminClient>, folder: string): Promise<string[]> {
+  const { data, error } = await admin.storage.from("fl-matter-files").list(folder, { limit: 1000 });
+  if (error) throw new Error(`Nothing was deleted: could not list ${folder} (${error.message}).`);
+  return (data ?? []).map(f => `${folder}/${f.name}`);
 }
 
 /**
- * Deletes every trace of a client, given their auth user id (preferred) and/or
+ * Copies the records the law requires us to keep. Throws if anything cannot be
+ * read or written, so the caller never deletes what it failed to keep.
+ */
+async function retainAmlRecords(opts: { clientId?: string | null; email: string }, matterIds: string[]): Promise<string | null> {
+  const admin = createAdminClient();
+  const rows = async (query: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) => {
+    const { data, error } = await query;
+    if (error) throw new Error(`Nothing was deleted: could not read the records to keep (${error.message}).`);
+    return data ?? [];
+  };
+  const byClient = (table: string) =>
+    opts.clientId ? rows(admin.from(table).select("*").eq("client_id", opts.clientId)) : Promise.resolve([]);
+  const byMatter = (table: string) =>
+    matterIds.length ? rows(admin.from(table).select("*").in("matter_id", matterIds)) : Promise.resolve([]);
+
+  const [kyc, reviews, contacts, clients, matters, payments] = await Promise.all([
+    byClient("fl_client_kyc"),
+    byClient("fl_kyc_office_reviews"),
+    byClient("fl_client_contacts"),
+    rows(admin.from("fl_clients").select("*").eq("email", opts.email)),
+    matterIds.length ? rows(admin.from("fl_client_matters").select("*").in("id", matterIds)) : Promise.resolve([]),
+    byMatter("fl_matter_payments"),
+  ]);
+  if (kyc.length === 0 && matters.length === 0) return null; // an enquiry, not a client
+
+  const folders = [...(opts.clientId ? [`kyc/${opts.clientId}`] : []), ...matterIds.map(id => `matters/${id}`)];
+  const filePaths = (await Promise.all(folders.map(f => filesUnder(admin, f)))).flat();
+
+  const until = new Date();
+  until.setFullYear(until.getFullYear() + RETENTION_YEARS);
+  const retainUntil = until.toISOString().slice(0, 10);
+
+  const { error } = await admin.from("fl_aml_retention").insert({
+    client_id: opts.clientId ?? null,
+    client_email: opts.email,
+    record: { kyc, office_reviews: reviews, contacts, clients, matters, payments },
+    file_paths: filePaths,
+    retain_until: retainUntil,
+  });
+  if (error) throw new Error(`Nothing was deleted: the records could not be archived (${error.message}).`);
+  return retainUntil;
+}
+
+/**
+ * Deletes a client's data (except the AML records above), given their auth user id (preferred) and/or
  * email. Idempotent — safe to call twice; the second call just finds nothing.
  */
 export async function purgeClientData(opts: {
@@ -51,11 +109,14 @@ export async function purgeClientData(opts: {
   if (opts.clientId) matterFilters.push(`client_id.eq.${opts.clientId}`);
   matterFilters.push(`client_email.eq.${email}`);
 
-  const { data: matters } = await admin
+  const { data: matters, error: matterError } = await admin
     .from("fl_client_matters")
     .select("id")
     .or(matterFilters.join(","));
+  if (matterError) throw new Error(`Nothing was deleted: could not read matters (${matterError.message}).`);
   const matterIds = (matters ?? []).map(m => m.id as string);
+
+  const retainedUntil = await retainAmlRecords({ clientId: opts.clientId, email }, matterIds);
 
   // 2. Matter-scoped children, deepest first.
   if (matterIds.length > 0) {
@@ -119,7 +180,8 @@ export async function purgeClientData(opts: {
     const { data: matterFiles } = await admin.storage.from("fl-matter-files").list(`matters/${matterId}`);
     for (const f of matterFiles ?? []) pathsToRemove.push(`matters/${matterId}/${f.name}`);
   }
-  if (pathsToRemove.length > 0) {
+  // Retained clients keep their files; the archive row lists where they are.
+  if (!retainedUntil && pathsToRemove.length > 0) {
     const { data: removed } = await admin.storage.from("fl-matter-files").remove(pathsToRemove);
     storageFilesDeleted = removed?.length ?? 0;
   }
@@ -140,6 +202,7 @@ export async function purgeClientData(opts: {
     deleted,
     storageFilesDeleted,
     authUserDeleted,
+    retainedUntil,
   };
 }
 
@@ -160,6 +223,7 @@ export async function logDataDeletion(
       deleted: summary.deleted,
       storage_files_deleted: summary.storageFilesDeleted,
       auth_user_deleted: summary.authUserDeleted,
+      aml_records_retained_until: summary.retainedUntil,
     },
   });
 }

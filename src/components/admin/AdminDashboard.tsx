@@ -1212,8 +1212,8 @@ function EmailComposeModal({ to, toName, defaultSubject, context, service, token
 // ---------------------------------------------------------------------------
 interface PurgeTarget { email: string; name: string | null; clientId?: string | null; }
 function PurgeModal({ target, token, onDone, onClose }: { target: PurgeTarget; token: string; onDone: () => void; onClose: () => void }) {
-  const defaultClientBody = `Following your request to our team, we have permanently removed your account and all associated information from Ferguson Law's systems — your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis deletion was carried out in accordance with the Jamaica Data Protection Act. If you did not request this, or believe this was done in error, please contact us immediately at the details below.`;
-  const defaultFirmBody = `Your records have been permanently removed from Ferguson Law's systems — your login, client profile, matter records, uploaded documents, KYC information, messages, appointment history, and correspondence log. This action is irreversible and cannot be undone.\n\nThis was carried out in accordance with the Jamaica Data Protection Act. If you believe this was done in error, please contact us immediately at the details below.`;
+  const defaultClientBody = `Following your request to our team, we have closed your account and permanently removed your login, messages, appointment history and correspondence log. Records that Jamaican anti-money-laundering law requires us to keep (identity and KYC information, matter and payment records and related documents) are held securely for seven years and are used for no other purpose. The removal cannot be undone.\n\nThis deletion was carried out in accordance with the Jamaica Data Protection Act. If you did not request this, or believe this was done in error, please contact us immediately at the details below.`;
+  const defaultFirmBody = `Your account has been closed and your login, messages, appointment history and correspondence log have been permanently removed. Records that Jamaican anti-money-laundering law requires us to keep (identity and KYC information, matter and payment records and related documents) are held securely for seven years and are used for no other purpose. The removal cannot be undone.\n\nThis was carried out in accordance with the Jamaica Data Protection Act. If you believe this was done in error, please contact us immediately at the details below.`;
   const [reason, setReason] = useState<"admin" | "firm_decision">("admin");
   const [body, setBody] = useState(defaultClientBody);
   const [busy, setBusy] = useState(false);
@@ -5030,7 +5030,7 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
   async function deleteClientData(m: CmsMatter) {
     if (!confirm(
       `Permanently delete ALL data for ${m.client_name} (${m.client_email})?\n\n` +
-      `This removes their login, client profile, every matter, KYC/ID documents, uploaded files, messages, payments, appointments, and email history — everywhere, not just this matter. This cannot be undone.`
+      `This removes their login, client profile, every matter, messages, appointments and email history — everywhere, not just this matter. KYC, matter and payment records and their documents are kept in a locked archive for 7 years. This cannot be undone.`
     )) return;
     const typed = prompt(`Type the client's email to confirm — ${m.client_email}`);
     if (typed?.trim().toLowerCase() !== m.client_email.toLowerCase()) {
