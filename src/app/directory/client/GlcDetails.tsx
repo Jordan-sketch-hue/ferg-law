@@ -12,6 +12,9 @@ export default function GlcDetails({ entity, values, onChange, onFile, proofUrl,
   return (
     <div style={{ marginTop: 20, display: "grid", gap: 10 }}>
       <div style={{ fontWeight: 700 }}>Additional information required by the General Legal Council</div>
+      <a href={entity ? "/forms/glc-corporate-cif.pdf" : "/forms/glc-individual-cif.pdf"} download style={{ fontSize: 12.5, fontWeight: 600 }}>
+        Download the official {entity ? "Corporate" : "Individual"} Client Information Form (PDF)
+      </a>
       {(entity ? GLC_ENTITY : GLC_INDIVIDUAL).map(([key, text]) => (
         <label key={key} style={label}>{text}
           <textarea rows={1} value={values[key] ?? ""} onChange={e => onChange(key, e.target.value)}

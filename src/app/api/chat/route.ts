@@ -4,7 +4,7 @@ import { systemPrompt } from "@/lib/chat/prompt";
 import { CHAT_TOOLS, executeTool } from "@/lib/chat/tools";
 import { generateReply, hasAnyLLMKey, type ChatMsg } from "@/lib/chat/llm";
 import { SITE } from "@/lib/site";
-import { notifyJordanWA } from "@/lib/wa-notify";
+import { notifyJordanWA, notifyOwenBusinessWA } from "@/lib/wa-notify";
 import { pushToAdmins } from "@/lib/push";
 
 export const runtime = "nodejs";
@@ -180,7 +180,7 @@ export async function POST(req: Request) {
     if (anthropicKey) {
       // --- Anthropic path: full tool-use loop (best experience) ------------
       try {
-        const anthropic = new Anthropic({ apiKey: anthropicKey });
+        const anthropic = new Anthropic({ apiKey: anthropicKey, maxRetries: 4 });
         const convo: Anthropic.MessageParam[] = messages.map((m) => ({
           role: m.role,
           content: m.content,
@@ -231,6 +231,12 @@ export async function POST(req: Request) {
         // --- Free-LLM path: Groq → Gemini → OpenRouter (text-only) -----------
         const res = await generateReply({ system, messages });
         finalText = res.ok ? res.text : cannedReply();
+        // Mid-conversation: keep what they told us and get a person to follow up.
+        if (!res.ok && messages.length > 1) {
+          finalText = `Thank you, I have noted that. I am having trouble replying right now, so a team member will follow up with you. You can also message us on WhatsApp at ${SITE.whatsappDisplay}.`;
+          void pushToAdmins("Chat needs follow-up", `${visitor.name || "Website visitor"}: ${incoming.slice(0, 60)}`, "/admin?tab=chats", "fl-chat");
+          void notifyOwenBusinessWA(`LIVE CHAT - FOLLOW UP NEEDED\nThe assistant could not reply.\nView: fergusonlawja.com/admin`);
+        }
         if (res.ok) sideEffects.push({ provider: res.provider });
       } else {
         // --- No key at all: graceful canned reply ----------------------------

@@ -1298,6 +1298,23 @@ function PurgeModal({ target, token, onDone, onClose }: { target: PurgeTarget; t
     </div>
   );
 }
+function matchesSearch(query: string, ...fields: (string | null | undefined)[]) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const digits = q.replace(/\D/g, "");
+  return fields.some((f) => {
+    const v = (f ?? "").toLowerCase();
+    return v.includes(q) || (digits.length >= 4 && digits === q.replace(/[\s()+-]/g, "") && v.replace(/\D/g, "").includes(digits));
+  });
+}
+
+function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label}
+      style={{ flex: 1, minWidth: 220, maxWidth: 420, padding: "9px 14px", borderRadius: 999, border: "1px solid rgba(18,16,12,.2)", fontSize: ".86rem", background: "#fff" }} />
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Leads
 // ---------------------------------------------------------------------------
@@ -1311,6 +1328,8 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+  const [query, setQuery] = useState("");
+  const shown = leads.filter((l) => matchesSearch(query, l.name, l.email, l.phone, l.service, l.message, l.status));
   async function deleteLead(id: string, name: string | null) {
     if (!confirm(`Delete lead "${name || "this lead"}"? This cannot be undone.`)) return;
     await createClient().rpc("fl_admin_delete_lead", { p_token: token, p_id: id });
@@ -1320,9 +1339,13 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
   if (leads.length === 0) return <Empty>No leads yet.</Empty>;
   return (
     <>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "0 16px 12px", flexWrap: "wrap" }}>
+        <SearchBox value={query} onChange={setQuery} label="Search name, email, phone or message" />
+        {query && <span style={{ fontSize: ".78rem", color: MUTED }}>{shown.length} of {leads.length}</span>}
+      </div>
       {isMobile ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 16px" }}>
-          {leads.map((l) => {
+          {shown.map((l) => {
             const wa = l.phone ? waLinkTo(l.phone, "Hello " + (l.name ?? "") + ", this is Ferguson Law following up on your enquiry.") : null;
             return (
               <div key={l.id} style={{ background: "#fff", border: "1px solid rgba(18,16,12,.1)", borderRadius: 12, padding: "14px 16px" }}>
@@ -1352,7 +1375,7 @@ function LeadsTable({ leads, loading, token, onStatus, onDelete, onConvert }: { 
         <table style={S.table}>
           <thead><tr><Th>Date</Th><Th>Name</Th><Th>Contact</Th><Th>Service</Th><Th>Source</Th><Th>Message</Th><Th>Status</Th><Th>Actions</Th></tr></thead>
           <tbody>
-            {leads.map((l) => {
+            {shown.map((l) => {
               const wa = l.phone ? waLinkTo(l.phone, `Hello ${l.name ?? ""}, this is Ferguson Law following up on your enquiry.`) : null;
               return (
                 <tr key={l.id} style={S.tr}>
@@ -1577,6 +1600,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
   const [linkResult, setLinkResult] = useState<Record<string, { ok: boolean; msg: string }>>({});
   const [newBooking, setNewBooking] = useState(false);
   const [filter, setFilter] = useState<BookingFilter>("upcoming");
+  const [query, setQuery] = useState("");
   const [sort, setSort] = useState<BookingSort>("soonest");
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -1601,6 +1625,8 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
 
   const todayKey = formatInTimeZone(now, TZ, "yyyy-MM-dd");
   const filtered = appts.filter((a) => {
+    // A search looks through every booking, whatever tab is selected.
+    if (query.trim()) return matchesSearch(query, a.name, a.email, a.phone, a.service, a.ref);
     const st = computeAttentionStatus(a, now);
     switch (filter) {
       case "today": return formatInTimeZone(new Date(a.starts_at), TZ, "yyyy-MM-dd") === todayKey;
@@ -1636,6 +1662,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
             </button>
           ))}
         </div>
+        <SearchBox value={query} onChange={setQuery} label="Search all bookings" />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <select value={sort} onChange={(e) => setSort(e.target.value as BookingSort)} style={S.select} aria-label="Sort">
             <option value="soonest">Soonest first</option>
@@ -1649,7 +1676,7 @@ function BookingsTable({ appts, loading, token, onStatus, onCancel, onRefresh }:
           </button>
         </div>
       </div>
-      {loading && appts.length === 0 ? <Empty>Loading bookings…</Empty> : sorted.length === 0 ? <Empty>No bookings match this filter.</Empty> : (
+      {loading && appts.length === 0 ? <Empty>Loading bookings…</Empty> : sorted.length === 0 ? <Empty>{query ? "No bookings match your search." : "No bookings match this filter."}</Empty> : (
         isMobile ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 16px" }}>
             {sorted.map((a) => {
@@ -3213,6 +3240,12 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
     return !q || fields.some((f) => (f ?? "").toLowerCase().includes(q));
   };
 
+  useEffect(() => {
+    if (!sendResult?.ok) return;
+    const t = setTimeout(() => setSendResult(null), 6000);
+    return () => clearTimeout(t);
+  }, [sendResult]);
+
   async function sendReply() {
     if (!selected || !replyBody.trim() || sending) return;
     setSending(true); setSendResult(null);
@@ -3223,13 +3256,13 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       const fd = new FormData();
       fd.set("token", token); fd.set("to", to); fd.set("subject", subject); fd.set("body", replyBody.trim()); fd.set("replyToId", selected.id); fd.set("cc", replyCc.trim()); fd.set("bcc", replyBcc.trim());
       for (const f of replyFiles) fd.append("files", f);
-      res = await fetch("/api/admin/send-email", { method: "POST", body: fd });
+      res = await fetch("/api/admin/send-email", { method: "POST", body: fd }).catch(() => new Response(null, { status: 503 }));
     } else {
       res = await fetch("/api/admin/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, to, subject, body: replyBody.trim(), replyToId: selected.id, cc: replyCc.trim(), bcc: replyBcc.trim() }),
-      });
+      }).catch(() => new Response(null, { status: 503 }));
     }
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
     if (json.ok) {
@@ -3250,13 +3283,13 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
       const fd = new FormData();
       fd.set("token", token); fd.set("to", newTo.trim()); fd.set("subject", newSubject.trim()); fd.set("body", newBody.trim()); fd.set("cc", newCc.trim()); fd.set("bcc", newBcc.trim());
       for (const f of newFiles) fd.append("files", f);
-      res = await fetch("/api/admin/send-email", { method: "POST", body: fd });
+      res = await fetch("/api/admin/send-email", { method: "POST", body: fd }).catch(() => new Response(null, { status: 503 }));
     } else {
       res = await fetch("/api/admin/send-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, to: newTo.trim(), subject: newSubject.trim(), body: newBody.trim(), ...(newCc.trim() ? { cc: newCc.trim() } : {}), ...(newBcc.trim() ? { bcc: newBcc.trim() } : {}) }),
-      });
+      }).catch(() => new Response(null, { status: 503 }));
     }
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
     if (json.ok) { if (draftId) { void draftsApi("delete", { id: draftId }); setDrafts((prev) => prev.filter((d) => d.id !== draftId)); setDraftId(null); } setSendResult({ ok: true, msg: `Sent to ${newTo}` }); setComposing(false); setNewTo(""); setNewSubject(""); setNewBody(""); setNewCc(""); setNewBcc(""); setNewFiles([]); }
@@ -3265,6 +3298,12 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   }
 
   return (
+    <>
+    {sendResult?.ok && (
+      <div role="status" style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 80, background: "#2e7d4f", color: "#fff", padding: "12px 22px", borderRadius: 999, fontWeight: 700, fontSize: ".9rem", boxShadow: "0 8px 24px rgba(0,0,0,.25)", maxWidth: "92vw" }}>
+        ✓ {sendResult.msg}
+      </div>
+    )}
     <div style={{ display: "flex", height: isMobile ? "auto" : "calc(100vh - 300px)", minHeight: isMobile ? 0 : 400, overflow: "hidden", flexDirection: isMobile ? "column" : "row" }}>
       {/* Inbox list */}
       <div style={{ width: isMobile ? "100%" : 300, flexShrink: 0, borderRight: isMobile ? "none" : "1px solid rgba(18,16,12,.1)", overflowY: "auto", overflowX: "hidden", display: isMobile && (!!selected || composing) ? "none" : "block" }}>
@@ -3670,6 +3709,7 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
         )}
       </div>
     </div>
+    </>
   );
 }
 
@@ -5698,6 +5738,10 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                   }}>
                     ↓ Download fillable CIF PDF
                   </a>
+                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 18, fontSize: 13, fontWeight: 700 }}>
+                    <a href="/forms/glc-individual-cif.pdf" download style={{ color: GREEN }}>↓ GLC Individual CIF (official)</a>
+                    <a href="/forms/glc-corporate-cif.pdf" download style={{ color: GREEN }}>↓ GLC Corporate CIF (official)</a>
+                  </div>
                   {!kyc ? (
                     <div>
                       <p style={{ color: MUTED, fontSize: 13.5, marginBottom: 14 }}>
