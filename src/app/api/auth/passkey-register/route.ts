@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRegistrationResponse } from "@simplewebauthn/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 const RP_ID   = process.env.NEXT_PUBLIC_SITE_URL
   ? new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname
@@ -27,15 +27,14 @@ export async function POST(req: NextRequest) {
     }
     const expectedChallenge = JSON.parse(challengeRaw) as string;
 
-    const supabase = createAdminClient();
-
-    // Look up user_id by email
-    const { data: { users }, error: listErr } = await supabase.auth.admin.listUsers({ });
-    if (listErr) throw listErr;
-    const user = users.find(u => u.email?.toLowerCase() === email);
-    if (!user) {
-      return NextResponse.json({ error: "No account found for this email. Please create an account first." }, { status: 404 });
+    // A passkey can only be added to the account that is signed in right now.
+    const session = await createClient();
+    const { data: { user } } = await session.auth.getUser();
+    if (!user || user.email?.toLowerCase() !== email) {
+      return NextResponse.json({ error: "Please sign in before adding a passkey." }, { status: 401 });
     }
+
+    const supabase = createAdminClient();
 
     const verification = await verifyRegistrationResponse({
       response:          body.credential as Parameters<typeof verifyRegistrationResponse>[0]["response"],
