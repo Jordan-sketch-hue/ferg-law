@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-
-const VALID_TOKENS = [
-  process.env.FL_ADMIN_TOKEN_JORDAN ?? "jst-jordan-2026",
-  process.env.FL_ADMIN_TOKEN_OWEN   ?? "ferguson-admin-2026",
-];
+import { isAdminToken } from "@/lib/admin-token.server";
 
 export async function POST(req: NextRequest) {
   const form = await req.formData();
@@ -13,7 +9,7 @@ export async function POST(req: NextRequest) {
   const page_slug = form.get("page_slug") as string;
   const block_key = form.get("block_key") as string;
 
-  if (!VALID_TOKENS.includes(token)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isAdminToken(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!file) return NextResponse.json({ error: "No file" }, { status: 400 });
 
   const ext = file.name.split(".").pop() ?? "jpg";

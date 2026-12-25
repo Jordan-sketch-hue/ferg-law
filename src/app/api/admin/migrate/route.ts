@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-
-const VALID_TOKENS = [
-  process.env.FL_ADMIN_TOKEN_JORDAN,
-  process.env.FL_ADMIN_TOKEN_OWEN,
-].filter(Boolean) as string[];
+import { isAdminToken } from "@/lib/admin-token.server";
 
 const MIGRATION_SQL = `
 CREATE TABLE IF NOT EXISTS public.fl_site_pages (
@@ -86,7 +82,7 @@ END $$;
 
 export async function POST(req: NextRequest) {
   const body = await req.json() as { token: string };
-  if (!VALID_TOKENS.includes(body.token)) {
+  if (!(await isAdminToken(body.token))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

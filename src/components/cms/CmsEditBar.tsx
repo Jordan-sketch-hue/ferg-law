@@ -6,7 +6,12 @@ import {
   Upload, AlertCircle
 } from "lucide-react";
 
-const VALID_TOKENS = ["ferguson-admin-2026", "jst-jordan-2026"];
+/** The database decides whether a code or session is valid; none are stored here. */
+async function isAdmin(token: string) {
+  if (!token) return false;
+  const { data } = await createClient().rpc("fl_is_admin", { p_token: token });
+  return data === true;
+}
 const STORAGE_KEY  = "fl_admin_token";
 
 export interface CmsStyles {
@@ -39,7 +44,7 @@ export { bus as flEditBus };
 
 function TokenGate({ onAuth }: { onAuth: () => void }) {
   const [token, setToken] = useState(""); const [err, setErr] = useState(false);
-  const submit = () => { if (VALID_TOKENS.includes(token.trim())) { localStorage.setItem(STORAGE_KEY, token.trim()); onAuth(); } else setErr(true); };
+  const submit = async () => { if (await isAdmin(token.trim())) { localStorage.setItem(STORAGE_KEY, token.trim()); onAuth(); } else setErr(true); };
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center" style={{ background: "rgba(0,0,0,0.75)" }}>
       <div className="w-full max-w-sm rounded-2xl bg-white p-7 shadow-2xl">
@@ -293,7 +298,7 @@ export function CmsEditBar() {
     const params = new URLSearchParams(window.location.search);
     if (!params.has("edit_mode") && !params.has("edit")) return;
     const token = localStorage.getItem(STORAGE_KEY) ?? "";
-    if (VALID_TOKENS.includes(token)) { setActive(true); setAuthed(true); } else setShowGate(true);
+    void isAdmin(token).then((ok) => { if (ok) { setActive(true); setAuthed(true); } else setShowGate(true); });
   }, []);
 
   useEffect(() => {

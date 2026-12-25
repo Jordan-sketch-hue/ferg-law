@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-
-const VALID_TOKENS = [
-  process.env.FL_ADMIN_TOKEN_JORDAN  ?? "jst-jordan-2026",
-  process.env.FL_ADMIN_TOKEN_OWEN    ?? "ferguson-admin-2026",
-];
+import { isAdminToken } from "@/lib/admin-token.server";
 
 type Table = "fl_site_blocks" | "home_site_blocks";
 function resolveTable(site?: string | null): Table {
@@ -18,7 +14,7 @@ export async function POST(req: NextRequest) {
     content_type: string; value: string; label?: string;
   };
 
-  if (!VALID_TOKENS.includes(body.token)) {
+  if (!(await isAdminToken(body.token))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -42,7 +38,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const token = searchParams.get("token") ?? "";
   const site  = searchParams.get("site");
-  if (!VALID_TOKENS.includes(token)) {
+  if (!(await isAdminToken(token))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const table = resolveTable(site);

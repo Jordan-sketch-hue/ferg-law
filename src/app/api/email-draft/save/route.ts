@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-
-const VALID_TOKENS = [
-  process.env.FL_ADMIN_TOKEN_JORDAN ?? "jst-jordan-2026",
-  process.env.FL_ADMIN_TOKEN_OWEN   ?? "ferguson-admin-2026",
-];
+import { isAdminToken } from "@/lib/admin-token.server";
 
 export async function POST(req: NextRequest) {
   try {
     const { token, draft } = await req.json() as { token: string; draft: Record<string, string> };
-    if (!VALID_TOKENS.includes(token)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!(await isAdminToken(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (!draft || typeof draft !== "object") return NextResponse.json({ error: "Missing draft" }, { status: 400 });
 
     const supabase = createAdminClient();
