@@ -18,6 +18,7 @@ export default function AmlArchive({ token }: { token: string }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [msg, setMsg] = useState("");
+  const [query, setQuery] = useState("");
 
   async function call<T>(id?: string): Promise<T> {
     const res = await fetch("/api/admin/aml-archive", {
@@ -46,7 +47,11 @@ export default function AmlArchive({ token }: { token: string }) {
       <button type="button" onClick={load} style={button}>{rows ? "Refresh list" : "Show archive"}</button>
       <span role="status" style={{ fontSize: 12, marginLeft: 10 }}>{msg}</span>
       {rows && rows.length === 0 && <p style={{ fontSize: 13 }}>No archived records yet.</p>}
-      {rows?.map(r => (
+      {rows && rows.length > 0 && (
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by email" aria-label="Search archived records by email"
+          style={{ display: "block", marginTop: 10, padding: "7px 12px", borderRadius: 8, border: "1px solid #d9d2c3", fontSize: 13, width: "100%", maxWidth: 320 }} />
+      )}
+      {rows?.filter(r => r.client_email.toLowerCase().includes(query.trim().toLowerCase())).map(r => (
         <div key={r.id} style={{ borderTop: "1px solid #e7e1d6", marginTop: 10, paddingTop: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: 13 }}><strong>{r.client_email}</strong> · deleted {day(r.relationship_ended_at)} · keep until {day(r.retain_until)}</span>
