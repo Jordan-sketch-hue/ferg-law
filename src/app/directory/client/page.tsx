@@ -1836,7 +1836,7 @@ function KycTab({ kyc, loading, submitting, error, submitted, onSubmit }: {
                       <KycField label="Full name"><input style={inpStyle} value={o.name} onChange={e => updateRow(setOwners, i, "name", e.target.value)} placeholder="Full legal name" /></KycField>
                       <KycField label="Nationality"><input style={inpStyle} value={o.nationality} onChange={e => updateRow(setOwners, i, "nationality", e.target.value)} placeholder="e.g. Jamaican" /></KycField>
                       <KycField label="Date of birth"><input type="date" style={inpStyle} value={o.dob} onChange={e => updateRow(setOwners, i, "dob", e.target.value)} /></KycField>
-                      <KycField label="Ownership %"><input style={inpStyle} value={o.ownership_pct} onChange={e => updateRow(setOwners, i, "ownership_pct", e.target.value)} placeholder="e.g. 50" type="number" min="25" max="100" /></KycField>
+                      <KycField label="Ownership %"><input style={inpStyle} value={o.ownership_pct} onChange={e => updateRow(setOwners, i, "ownership_pct", e.target.value)} placeholder="e.g. 50" type="number" min="10" max="100" /></KycField>
                     </div>
                     <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", marginTop: 10 }}>
                       <input type="checkbox" checked={o.is_pep} onChange={e => updateRow(setOwners, i, "is_pep", e.target.checked)}

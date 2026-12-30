@@ -65,6 +65,7 @@ export default function KycOfficeReview({ token, clientId }: { token: string; cl
             </select>
           </label>
         ))}
+        <label style={{ fontSize: 12 }}>Name of responsible attorney<input value={checks.responsible_attorney ?? ""} onChange={e => setChecks({ ...checks, responsible_attorney: e.target.value })} style={input} /></label>
         <label style={{ fontSize: 12 }}>Reviewed by<input value={by} onChange={e => setBy(e.target.value)} style={input} /></label>
         <label style={{ fontSize: 12 }}>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} style={input} /></label>
       </div>

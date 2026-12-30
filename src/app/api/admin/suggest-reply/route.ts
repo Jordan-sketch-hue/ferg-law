@@ -5,7 +5,7 @@
  * Uses Anthropic when configured, then falls back to the configured LLM providers.
  */
 import { NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { isAdminToken } from "@/lib/admin-token.server";
 import Anthropic from "@anthropic-ai/sdk";
 import { generateReply, hasAnyLLMKey } from "@/lib/chat/llm";
 import { withFergusonSignature } from "@/lib/email/signature";
@@ -24,9 +24,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: false, error: "An email subject or message is required." }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
-  const { data: isAdmin, error: authError } = await supabase.rpc("fl_is_admin", { p_token: token });
-  if (authError || !isAdmin) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  if (!(await isAdminToken(token))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
 
   const apiKey = (process.env.ANTHROPIC_API_KEY ?? "")
     .replace(/^(?:\uFEFF|﻿)+/, "")

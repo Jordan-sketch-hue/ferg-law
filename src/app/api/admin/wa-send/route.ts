@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { isAdminToken } from "@/lib/admin-token.server";
 import { sendWhatsAppText } from "@/lib/whatsapp.server";
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
-
   let body: unknown;
   try {
     body = await req.json();
@@ -15,6 +11,9 @@ export async function POST(req: NextRequest) {
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Missing jid or text." }, { status: 400 });
+  }
+  if (!("token" in body) || !(await isAdminToken(body.token))) {
+    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
   const jid = "jid" in body && typeof body.jid === "string" ? body.jid.trim() : "";
   const text = "text" in body && typeof body.text === "string" ? body.text.trim() : "";

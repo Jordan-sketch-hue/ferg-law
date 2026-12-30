@@ -645,10 +645,16 @@
       const res = await fetch('/api/email-draft-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ original, instruction: prompt })
+        body: JSON.stringify({ token: localStorage.getItem('fl_admin_token'), original, instruction: prompt })
       });
       const data = await res.json();
-      _aiResult = data.result || 'No response.';
+      if (!res.ok || !data.result) {
+        alert(res.status === 401 ? 'Sign in at /admin first, then try again.' : (data.error || 'No response.'));
+        btn.textContent = 'Generate';
+        btn.disabled = false;
+        return;
+      }
+      _aiResult = data.result;
     } catch(e) {
       _aiResult = 'Error reaching AI. Try again.';
     }

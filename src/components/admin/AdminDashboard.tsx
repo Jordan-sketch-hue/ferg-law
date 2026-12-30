@@ -1011,8 +1011,8 @@ export default function AdminDashboard() {
           {tab === "matters" && <MattersTab matters={matters} loading={loading} token={token ?? ""} onStage={setMatterStage} onPayment={setMatterPayment} onDelete={deleteMatter} />}
           {tab === "cms" && token && <CmsTab token={token} onUnreadChange={setCmsUnread} />}
           {tab === "calendar" && <CalendarTab appts={appts} token={token ?? ""} onStatus={setApptStatus} onRefresh={() => { if (token) void fetchAll(token); }} />}
-          {tab === "chats" && <ChatsTable convos={convos} loading={loading} />}
-          {tab === "email" && token && <EmailTab emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, deleted_at: new Date().toISOString() } : e))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
+          {tab === "chats" && <ChatsTable convos={convos} loading={loading} token={token ?? ""} />}
+          {tab === "email" && token && <EmailTab onAuthExpired={() => { signOut(); setAuthError("Your sign-in is no longer valid. Please sign in again with your email."); }} emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, deleted_at: new Date().toISOString() } : e))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
           {tab === "invites" && <InvitesPanel invites={invites} loading={loading} onCreate={createInvite} onDeactivate={deactivateInvite} onDelete={deleteInvite} />}
           {tab === "directory" && <ListingsPanel listings={listings} loading={loading} onStatus={setListingStatus} />}
           {tab === "availability" && <AvailabilityTab availability={availability} onSave={saveAvailability} token={token ?? ""} />}
@@ -1841,6 +1841,9 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
 
   const clientMatters = (id: string) => matters.filter((m) => m.client_id === id);
 
+  const [query, setQuery] = useState("");
+  const shown = clients.filter((c) => matchesSearch(query, c.name, c.email, c.phone, c.client_type, c.country_of_residence, c.status, c.source, c.notes, ...clientMatters(c.id).flatMap((m) => [m.ref, m.matter_type])));
+
   return (
     <div style={{ padding: 20 }}>
       {/* New client form */}
@@ -1873,13 +1876,18 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
         </div>
       </div>
 
+      <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 16px", flexWrap: "wrap" }}>
+        <SearchBox value={query} onChange={setQuery} label="Search name, email, phone or matter ref" />
+        {query && <span style={{ fontSize: ".78rem", color: MUTED }}>{shown.length} of {clients.length}</span>}
+      </div>
+
       {loading && clients.length === 0 ? <Empty>Loading clients…</Empty> :
         clients.length === 0 ? <Empty>No clients yet. Add one above.</Empty> : (
           <div style={S.tableWrap}>
             <table style={S.table}>
               <thead><tr><Th>Name</Th><Th>Contact</Th><Th>Type</Th><Th>Country</Th><Th>Status</Th><Th>Source</Th><Th>Date</Th><Th>Matters</Th><Th>Actions</Th></tr></thead>
               <tbody>
-                {clients.map((c) => {
+                {shown.map((c) => {
                   const cms = clientMatters(c.id);
                   return (
                     <>
@@ -1973,6 +1981,8 @@ function MattersTab({ matters, loading, token, onStage, onPayment, onDelete }: {
   }, []);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const [query, setQuery] = useState("");
+  const shown = matters.filter((m) => matchesSearch(query, m.ref, m.client_name, m.matter_type, m.stage, m.property_address, m.executor_name));
   if (loading && matters.length === 0) return <Empty>Loading matters…</Empty>;
   if (matters.length === 0) return <Empty>No matters yet. Use the CMS tab to open a new matter for any client.</Empty>;
 
@@ -1990,9 +2000,13 @@ function MattersTab({ matters, loading, token, onStage, onPayment, onDelete }: {
           </button>
         ))}
       </div>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 16px", flexWrap: "wrap" }}>
+        <SearchBox value={query} onChange={setQuery} label="Search ref, client, type, stage or address" />
+        {query && <span style={{ fontSize: ".78rem", color: MUTED }}>{shown.length} of {matters.length}</span>}
+      </div>
       {view === "kanban" ? (
         <div>
-          <KanbanView matters={matters} onStage={onStage} onExpand={toggleExpand} />
+          <KanbanView matters={shown} onStage={onStage} onExpand={toggleExpand} />
           {expandedId && (
             <MilestonePanel key={expandedId} matterId={expandedId} token={token} onClose={() => setExpandedId(null)}
               matter={matters.find(m => m.id === expandedId) ?? null} />
@@ -2003,7 +2017,7 @@ function MattersTab({ matters, loading, token, onStage, onPayment, onDelete }: {
           <table style={S.table}>
             <thead><tr><Th>​</Th><Th>Ref</Th><Th>Client</Th><Th>Type</Th><Th>Stage</Th><Th>Priority</Th><Th>Payment</Th><Th>Description</Th><Th>Date</Th><Th>&#160;</Th></tr></thead>
             <tbody>
-              {matters.filter((m) => m.stage !== "archived").map((m) => (
+              {shown.filter((m) => m.stage !== "archived").map((m) => (
                 <>
                   <tr key={m.id} style={{ ...S.tr, cursor: "pointer" }} onClick={() => toggleExpand(m.id)}>
                     <Td><span style={{ color: GOLD, fontWeight: 700, fontSize: ".8rem" }}>{expandedId === m.id ? "▼" : "▶"}</span></Td>
@@ -2690,7 +2704,7 @@ interface ChatMessage {
   meta: Record<string, unknown>;
 }
 
-function ChatsTable({ convos, loading }: { convos: Conversation[]; loading: boolean }) {
+function ChatsTable({ convos, loading, token }: { convos: Conversation[]; loading: boolean; token: string }) {
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [msgLoading, setMsgLoading] = useState(false);
@@ -2731,7 +2745,7 @@ function ChatsTable({ convos, loading }: { convos: Conversation[]; loading: bool
       const res = await fetch("/api/admin/wa-send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jid, text: waText.trim() }),
+        body: JSON.stringify({ token, jid, text: waText.trim() }),
       });
       if (res.ok) {
         setWaResult({ ok: true, msg: "Sent via WhatsApp" });
@@ -2766,13 +2780,16 @@ function ChatsTable({ convos, loading }: { convos: Conversation[]; loading: bool
   const roleLabel = (r: ChatMessage["role"]) =>
     r === "visitor" ? "Visitor" : r === "agent" ? "Agent" : r === "bot" ? "Bot" : "System";
 
+  const [query, setQuery] = useState("");
+  const shown = convos.filter((c) => matchesSearch(query, c.visitor_name, c.visitor_email, c.visitor_phone, c.last_message, c.status));
   if (loading && convos.length === 0) return <Empty>Loading chats…</Empty>;
   if (convos.length === 0) return <Empty>No conversations yet.</Empty>;
   return (
     <div style={{ display: "flex", height: isMobile ? "auto" : "calc(100vh - 300px)", minHeight: isMobile ? 0 : 400, overflow: "hidden", flexDirection: isMobile ? "column" : "row" }}>
       {/* Conversation list */}
       <div style={{ width: isMobile ? "100%" : 300, flexShrink: 0, borderRight: isMobile ? "none" : "1px solid rgba(18,16,12,.1)", overflowY: "auto", display: isMobile && !!selected ? "none" : "block" }}>
-        {convos.map((c) => (
+        <div style={{ display: "flex", padding: 10 }}><SearchBox value={query} onChange={setQuery} label="Search name, email, phone or message" /></div>
+        {shown.map((c) => (
           <button key={c.id} type="button" onClick={() => { setSelected(c); setWaResult(null); setWaText(""); }}
             style={{ display: "block", width: "100%", textAlign: "left", border: "none", cursor: "pointer",
               padding: "12px 14px", background: selected?.id === c.id ? "rgba(16,42,30,.06)" : "#fff",
@@ -3086,7 +3103,8 @@ function SentEmailBody({ body }: { body: string }) {
   );
 }
 
-function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, onLeadContacted }: {
+function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, onLeadContacted, onAuthExpired }: {
+  onAuthExpired: () => void;
   emails: InboundEmail[]; token: string; leads: Lead[]; onMarkRead: (id: string) => void; onMarkAllRead: () => void; onDelete: (id: string) => void; onLeadContacted: (leadId: string) => void;
 }) {
   const [pane, setPane] = useState<"inbox" | "sent" | "drafts" | "junk" | "deleted">("inbox");
@@ -3194,6 +3212,8 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, subject: selected.subject, body: selected.body_text }),
       });
+      // The server no longer accepts this sign-in (code removed or session ended).
+      if (res.status === 401) { onAuthExpired(); return; }
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; suggestion?: string; error?: string };
       if (!res.ok || !json.ok || !json.suggestion) {
         setSuggestError(json.error || "Could not generate an AI draft. Please try again.");
@@ -4809,6 +4829,11 @@ const KYC_EXTRA: [string, string][] = [
   ["Funds originate from", "funds_country_origin"], ["Acting for", "beneficial_own_declaration"], ["Third party", "third_party_name"],
   ["Relationship", "third_party_relationship"], ["Reason for third-party funds", "third_party_reason"],
   ["Signed by", "signatory_name"], ["Capacity", "signature_capacity"], ["Signing for", "signing_entity_name"],
+  ["Country of residence", "country_of_residence"], ["ID expiry", "id_expiry_date"], ["Second ID type", "id2_type"],
+  ["Second ID number", "id2_number"], ["Second ID expiry", "id2_expiry_date"], ["Source of wealth", "source_of_wealth"],
+  ["Purpose of transaction", "purpose_of_transaction"], ["Registration number", "entity_registration_number"],
+  ["Date of incorporation", "entity_date_of_incorporation"], ["Principal place of business", "entity_principal_address"],
+  ["Entity mailing address", "entity_mailing_address"], ["Entity PEP details", "entity_pep_details"],
 ];
 const kycText = (v: unknown): string =>
   v && typeof v === "object" ? Object.values(v).filter(Boolean).join(", ") : String(v ?? "");
@@ -5249,6 +5274,9 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
 
   if (loading) return <div style={{ padding: 20, color: MUTED }}>Loading CMS matters…</div>;
 
+  const [matterQuery, setMatterQuery] = useState("");
+  const listed = matters.filter(m => m.status !== "archived" && matchesSearch(matterQuery, m.client_name, m.client_email, m.title, m.matter_type, m.status));
+
   return (
     <div style={{ display: "flex", height: isMobile ? "auto" : "calc(100vh - 260px)", minHeight: isMobile ? 0 : 500, overflow: "hidden", flexDirection: isMobile ? "column" : "row" }}>
       {/* Left sidebar */}
@@ -5260,10 +5288,11 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
             padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer",
           }}>+ New</button>
         </div>
-        {matters.filter(m => m.status !== "archived").length === 0 && (
+        <div style={{ display: "flex", padding: 10 }}><SearchBox value={matterQuery} onChange={setMatterQuery} label="Search client, email or title" /></div>
+        {listed.length === 0 && (
           <p style={{ fontSize: 13, color: MUTED }}>No workflow matters yet. Click + New to open one.</p>
         )}
-        {matters.filter(m => m.status !== "archived").map(m => (
+        {listed.map(m => (
           <button key={m.id} onClick={() => loadDetail(m.id)} style={{
             display: "block", width: "100%", textAlign: "left", border: "none", cursor: "pointer",
             padding: "10px 12px", borderRadius: 10, marginBottom: 6,
@@ -5792,9 +5821,18 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                       {(() => {
                         const g = (kyc.glc_details ?? {}) as Record<string, string>;
                         const rows = (kyc.kyc_type === "entity" ? GLC_ENTITY : GLC_INDIVIDUAL).filter(([k]) => g[k]);
-                        const links = [["Proof of address", kyc.proof_of_address_url as string | undefined], ["Incorporation documents", g.incorporation_url]].filter(([, u]) => u);
+                        const links = [["Proof of address", kyc.proof_of_address_url as string | undefined], ["Incorporation documents", g.incorporation_url], ["Second identity document", kyc.id2_doc_url as string | undefined], ["Board resolution", kyc.entity_resolution_url as string | undefined]].filter(([, u]) => u);
                         return (
                           <div style={{ marginBottom: 16, fontSize: 13 }}>
+                            {([["Directors", kyc.entity_directors], ["Beneficial owners (10% or more)", kyc.entity_beneficial_owners], ["Authorised signatories", kyc.entity_authorised_signatories]] as [string, unknown][])
+                              .filter(([, v]) => kyc.kyc_type === "entity" && Array.isArray(v) && v.length > 0)
+                              .map(([title, v]) => (
+                                <div key={title} style={{ marginBottom: 8 }}><div style={{ fontSize: 11, color: MUTED }}>{title}</div>
+                                  {(v as Record<string, unknown>[]).map((row, i) => (
+                                    <div key={i} style={{ color: INK }}>{Object.entries(row).filter(([, x]) => x !== "" && x !== false && x != null).map(([k, x]) => `${k.replace(/_/g, " ")}: ${x === true ? "yes" : String(x)}`).join(", ")}</div>
+                                  ))}
+                                </div>
+                              ))}
                             {rows.map(([k, l]) => <div key={k} style={{ marginBottom: 8 }}><div style={{ fontSize: 11, color: MUTED }}>{l}</div><div style={{ color: INK, whiteSpace: "pre-wrap" }}>{g[k]}</div></div>)}
                             {links.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noopener" style={{ display: "block", color: "#8a6a22", fontWeight: 600 }}>View: {l}</a>)}
                           </div>
