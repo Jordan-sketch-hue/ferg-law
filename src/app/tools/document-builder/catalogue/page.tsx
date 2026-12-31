@@ -9,7 +9,7 @@ const groups = [
 ] as const;
 
 const pilotCatalogue = "https://legal-document-studio-worker-preview.jordanmorrisr.workers.dev/catalogue";
-const pilotNotice = "https://legal-document-studio-worker-preview.jordanmorrisr.workers.dev/intake/notice-to-quit";
+const pilotNotice = "/tools/document-builder/intake/notice-to-quit";
 
 export default function DocumentBuilderCataloguePage() {
   return (
