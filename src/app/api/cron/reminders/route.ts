@@ -120,6 +120,18 @@ export async function GET(req: NextRequest) {
         });
         result[kind] += 1;
 
+        // Owen: WhatsApp him the meeting reminder too (2 hours and 15 minutes before).
+        const { data: phoneRow } = await supabase.from("appointments").select("phone").eq("ref", row.ref).maybeSingle();
+        await notifyOwenBusinessWA(
+          [
+            `MEETING IN ${kind === "2h" ? "2 HOURS" : "15 MINUTES"}`,
+            `${row.name || "Client"} - ${row.service || "Consultation"}`,
+            fullWhenLabel(row.starts_at),
+            `Phone: ${(phoneRow?.phone as string | null) || "not provided"}`,
+            ...(meetingUrl ? [`Join: ${meetingUrl}`] : []),
+          ].join("\n"),
+        );
+
         if (appointmentId) await sendClientWA(supabase, appointmentId, kind, meetingUrl);
       }
     }
