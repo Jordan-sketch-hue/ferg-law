@@ -22,7 +22,7 @@ export default function DocumentBuilderPage() {
             Choose a guided document route, prepare the facts, and understand the next step before anything is finalised.
           </p>
           <div style={{ display: "flex", gap: ".8rem", flexWrap: "wrap", marginTop: "1.6rem" }}>
-            <a href="https://legal-document-studio-worker-preview.jordanmorrisr.workers.dev/catalogue" style={{ background: "#c9a86a", color: "#10211c", padding: "13px 20px", borderRadius: 10, fontWeight: 700, textDecoration: "none" }}>
+            <a href="/tools/document-builder/catalogue" style={{ background: "#c9a86a", color: "#10211c", padding: "13px 20px", borderRadius: 10, fontWeight: 700, textDecoration: "none" }}>
               Open current document routes →
             </a>
             <Link href="/booking" style={{ border: "1px solid rgba(255,255,255,.45)", color: "#fff", padding: "13px 20px", borderRadius: 10, fontWeight: 700, textDecoration: "none" }}>
