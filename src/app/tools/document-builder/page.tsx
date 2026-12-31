@@ -26,7 +26,7 @@ export default function DocumentBuilderPage() {
               Open current document routes →
             </a>
             <Link href="/tools/document-builder/how-it-works" style={{ border: "1px solid rgba(255,255,255,.45)", color: "#fff", padding: "13px 20px", borderRadius: 10, fontWeight: 700, textDecoration: "none" }}>How it works</Link>\n            <Link href="/tools/document-builder/pricing" style={{ border: "1px solid rgba(255,255,255,.45)", color: "#fff", padding: "13px 20px", borderRadius: 10, fontWeight: 700, textDecoration: "none" }}>
-              Talk to Ferguson Law
+              View options
             </Link>
           </div>
         </div>
