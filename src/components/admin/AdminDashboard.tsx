@@ -1825,11 +1825,18 @@ function ClientsTab({ clients, matters, loading, onUpsert, onDelete, token }: {
 
   const sendInvite = async (clientEmail: string, clientName: string, clientId: string) => {
     setInviteSent((p) => ({ ...p, [clientId]: true }));
-    await fetch("/api/admin/cms/invite-client", {
+    const res = await fetch("/api/admin/cms/invite-client", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-admin-token": token },
       body: JSON.stringify({ email: clientEmail, clientName, clientId }),
     }).catch(() => null);
+    const json = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+    if (!res?.ok || json?.ok === false) {
+      setInviteSent((p) => ({ ...p, [clientId]: false }));
+      window.alert(`Login email to ${clientEmail} was NOT sent. ${json?.error ?? "Please try again."}`);
+    } else {
+      window.alert(`Login email sent to ${clientEmail}.`);
+    }
   };
 
   const submit = async () => {
