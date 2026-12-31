@@ -571,14 +571,15 @@ export default function AdminDashboard() {
     })();
   }, [tab, token]);
 
-  // Email tab polling — auto-refresh every 60 s while the email tab is active
+  // Email tab polling — auto-refresh every 5 min while the email tab is active
   useEffect(() => {
     if (!token || tab !== "email") return;
     const supabase = createClient();
     const poll = setInterval(async () => {
+      if (document.hidden) return;
       const { data } = await supabase.rpc("fl_admin_emails", { p_token: token });
       if (data) setEmails(data as InboundEmail[]);
-    }, 60_000);
+    }, 300_000);
     return () => clearInterval(poll);
   }, [tab, token]);
 
@@ -3116,6 +3117,18 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   const [sentEmails, setSentEmails] = useState<SentEmail[]>([]);
   const [sentLoading, setSentLoading] = useState(false);
   const [selected, setSelected] = useState<InboundEmail | null>(null);
+
+  // The list comes without the formatted body (it is most of the size), so load it on open.
+  const openId = selected?.id;
+  const needsHtml = !!selected && !selected.body_html;
+  useEffect(() => {
+    if (!openId || !needsHtml) return;
+    let cancelled = false;
+    void createClient().rpc("fl_admin_email_html", { p_token: token, p_id: String(openId) }).then(({ data }) => {
+      if (!cancelled && data) setSelected((cur) => (cur && cur.id === openId ? { ...cur, body_html: data as string } : cur));
+    });
+    return () => { cancelled = true; };
+  }, [openId, needsHtml, token]);
   const [selectedSent, setSelectedSent] = useState<SentEmail | null>(null);
   const [composing, setComposing] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
