@@ -392,6 +392,18 @@ export default function Home() {
         </div>
       </section>
 
+      {/* DOCUMENT BUILDER FEATURE */}
+      <section style={{ background: "#10211c", padding: "3rem 1.5rem", borderTop: "1px solid rgba(201,168,106,.25)", borderBottom: "1px solid rgba(201,168,106,.25)" }}>
+        <div style={{ maxWidth: 980, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2rem", flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontSize: ".72rem", letterSpacing: ".16em", textTransform: "uppercase", color: "#c9a86a", fontWeight: 700, marginBottom: ".5rem" }}>Ferguson Law tools</div>
+            <h2 style={{ fontFamily: "var(--serif, Georgia, serif)", fontSize: "clamp(1.4rem,2.5vw,2rem)", margin: "0 0 .6rem", color: "#fff", lineHeight: 1.15 }}>Build your first draft with confidence.</h2>
+            <p style={{ margin: 0, fontSize: ".95rem", color: "rgba(255,255,255,.75)", maxWidth: 520, lineHeight: 1.65 }}>Create a guided draft for common legal documents, then choose the right next step with Ferguson Law.</p>
+          </div>
+          <a href="/tools/document-builder" style={{ display: "inline-block", background: "#c9a86a", color: "#10211c", textDecoration: "none", padding: "14px 28px", borderRadius: 12, fontWeight: 700, fontSize: ".95rem", whiteSpace: "nowrap", flexShrink: 0 }}>Open Document Builder →</a>
+        </div>
+      </section>
+
       {/* HOW TO REACH US */}
       <section className="section reach-us" id="contact">
         <div className="wrap">
