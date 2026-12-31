@@ -83,7 +83,6 @@ export async function GET(req: NextRequest) {
       const appointmentId = apptRows?.[0]?.id as string | undefined;
       const meetingUrl = (apptRows?.[0]?.meta as { meeting_url?: string } | null)?.meeting_url ?? undefined;
 
-      const adminEmail = process.env.FERGUSON_ADMIN_EMAIL || process.env.FERGUSON_STAFF_EMAIL || "contact@fergusonlawja.com";
       const send = await sendBookingReminder({
         to: row.email,
         name: row.name || "",
@@ -91,7 +90,6 @@ export async function GET(req: NextRequest) {
         whenLabel: fullWhenLabel(row.starts_at),
         ref: row.ref,
         kind,
-        adminBcc: adminEmail,
         meetingUrl,
       });
 
@@ -121,28 +119,6 @@ export async function GET(req: NextRequest) {
           p_kind: kind,
         });
         result[kind] += 1;
-
-        // Push admin notification + WhatsApp alert for every reminder that fires
-        const kindLabel: Record<string, string> = { "24h": "tomorrow", "2h": "in 2 hours", "1h": "in 1 hour", "30m": "in 30 min", "15m": "in 15 min" };
-        await pushToAdmins(
-          `Reminder sent — ${row.name || "Client"}`,
-          `${row.service || "Consultation"} ${kindLabel[kind] ?? kind} · ${fullWhenLabel(row.starts_at)}`,
-          "/admin?tab=bookings",
-        );
-        // Fetch phone so Owen can call client at appointment time
-        const { data: owenPhoneRow } = await supabase
-          .from("appointments")
-          .select("phone")
-          .eq("ref", row.ref)
-          .maybeSingle();
-        const owenClientPhone = (owenPhoneRow?.phone as string | null) ?? null;
-        const waLines = [
-          `REMINDER SENT - ${row.name || "Client"}`,
-          `${row.service || "Consultation"} · ${kindLabel[kind] ?? kind}`,
-          fullWhenLabel(row.starts_at),
-          owenClientPhone ? `Phone: ${owenClientPhone}` : "Phone: not provided",
-        ];
-        void notifyOwenBusinessWA(waLines.join("\n"));
 
         if (appointmentId) await sendClientWA(supabase, appointmentId, kind, meetingUrl);
       }
@@ -240,7 +216,6 @@ export async function GET(req: NextRequest) {
         "Good morning",
         n === 0 ? "No appointments scheduled today." : `You have ${n} appointment${n === 1 ? "" : "s"} scheduled today.`,
       );
-      const adminEmail = process.env.FERGUSON_ADMIN_EMAIL || process.env.FERGUSON_STAFF_EMAIL || "contact@fergusonlawja.com";
       if (adminEmail) {
         await sendAdminDigest({ to: adminEmail, count: n, dateLabel: todayKey });
       }
