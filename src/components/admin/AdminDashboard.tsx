@@ -3531,6 +3531,11 @@ function EmailTab({ emails, hasOlder, onLoadOlder, token, leads, onMarkRead, onM
             ));
           })()
         }
+        {pane === "inbox" && hasOlder && (
+          <button ref={moreRef} type="button" onClick={() => void onLoadOlder()} style={{ width: "100%", padding: 14, border: "none", background: "transparent", color: MUTED, fontSize: ".78rem", cursor: "pointer" }}>
+            Load older emails
+          </button>
+        )}
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: isMobile ? 16 : 24, display: isMobile && !selected && !composing && !selectedSent ? "none" : "block" }}>
         {isMobile && (!!selected || composing || !!selectedSent) && (
@@ -5434,11 +5439,6 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                         ? (wfLabel[activeMatter.workflow_type] || activeMatter.workflow_type.replace(/_/g, " "))
                         : (t || activeMatter.client_name);
                     })()}
-        {pane === "inbox" && hasOlder && (
-          <button ref={moreRef} type="button" onClick={() => void onLoadOlder()} style={{ width: "100%", padding: 14, border: "none", background: "transparent", color: MUTED, fontSize: ".78rem", cursor: "pointer" }}>
-            Load older emails
-          </button>
-        )}
                   </div>
                   <div style={{ fontSize: 12.5, color: MUTED, marginTop: 2 }}>
                     {activeMatter.client_name} · {activeMatter.client_email}
