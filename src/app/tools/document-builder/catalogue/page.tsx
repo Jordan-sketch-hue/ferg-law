@@ -8,7 +8,7 @@ const groups = [
   { name: "Motor vehicle & titles", description: "Ownership, transfer and supporting-document routes.", items: ["Motor vehicle title/transfer", "Sale or purchase agreement review"] },
 ] as const;
 
-const pilotCatalogue = "https://legal-document-studio-worker-preview.jordanmorrisr.workers.dev/catalogue";
+const pilotCatalogue = "/tools/document-builder/catalogue";
 const pilotNotice = "/tools/document-builder/intake/notice-to-quit";
 
 export default function DocumentBuilderCataloguePage() {
