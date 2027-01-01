@@ -36,7 +36,7 @@ function buildEmail(name: string): string {
 
   <tr>
     <td style="padding:0;line-height:0;">
-      <img src="https://ibtadbwtrxglujkzqofs.supabase.co/storage/v1/object/public/fl-matter-files/email/hero-consult-hd.jpg"
+      <img src="https://fergusonlawja.com/email/hero-consult-hd.jpg"
            alt="Legal consultation at Ferguson Law"
            width="600"
            style="display:block;width:100%;max-width:600px;border:0;" />
@@ -80,7 +80,7 @@ function buildEmail(name: string): string {
 
   <tr>
     <td style="padding:28px 40px 0;">
-      <img src="https://ibtadbwtrxglujkzqofs.supabase.co/storage/v1/object/public/fl-matter-files/email/couple-keys-hd.jpg"
+      <img src="https://fergusonlawja.com/email/couple-keys-hd.jpg"
            alt="Clients receiving keys"
            width="520"
            style="display:block;width:100%;max-width:520px;border:0;border-radius:2px;" />
