@@ -437,7 +437,7 @@ export default function AdminDashboard() {
         supabase.rpc("fl_admin_clients", { p_token: tok }),
         supabase.rpc("fl_admin_cms_matters", { p_token: tok }),
         supabase.rpc("fl_admin_get_availability", { p_token: tok }),
-        supabase.rpc("fl_admin_emails", { p_token: tok }),
+        supabase.rpc("fl_admin_emails", { p_token: tok }).limit(10),
         supabase.rpc("fl_admin_home_inquiries", { p_token: tok }),
         supabase.rpc("fl_admin_get_recycle_bin", { p_token: tok }),
       ]);
@@ -468,6 +468,12 @@ export default function AdminDashboard() {
     };
   }, []);
 
+  // The page opens with the newest 10 emails; the rest follow in the background.
+  const loadAllEmails = useCallback(async (tok: string) => {
+    const { data } = await createClient().rpc("fl_admin_emails", { p_token: tok });
+    if (data) setEmails(data as InboundEmail[]);
+  }, []);
+
   const refresh = useCallback(async () => {
     if (!token) return;
     setLoading(true); setLoadError(null);
@@ -476,11 +482,11 @@ export default function AdminDashboard() {
       setLeads(res.leads); setAppts(res.appts); setConvos(res.convos);
       setInvites(res.invites); setListings(res.listings);
       setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
-      setEmails(res.emails); setInquiries(res.inquiries); setBinItems(res.binItems);
+      setEmails(prev => prev.length > res.emails.length ? prev : res.emails); setInquiries(res.inquiries); setBinItems(res.binItems); void loadAllEmails(token);
       setLoaded(true);
     }
     setLoading(false);
-  }, [token, fetchAll]);
+  }, [token, fetchAll, loadAllEmails]);
 
   useEffect(() => {
     if (!token) return;
@@ -500,13 +506,13 @@ export default function AdminDashboard() {
         setLeads(res.leads); setAppts(res.appts); setConvos(res.convos);
         setInvites(res.invites); setListings(res.listings);
         setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
-        setEmails(res.emails); setInquiries(res.inquiries); setBinItems(res.binItems);
+        setEmails(prev => prev.length > res.emails.length ? prev : res.emails); setInquiries(res.inquiries); setBinItems(res.binItems); void loadAllEmails(token);
         setLoadError(null); setLoaded(true);
       }
       setCmsUnread((unreadRes as { count?: number }).count ?? 0);
     })();
     return () => { cancelled = true; };
-  }, [token, fetchAll]);
+  }, [token, fetchAll, loadAllEmails]);
 
   // Realtime subscription — re-fetch partner/home-pro queues instantly on any change
   useEffect(() => {
