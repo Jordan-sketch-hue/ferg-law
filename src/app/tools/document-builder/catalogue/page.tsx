@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Nav from "@/components/site/Nav";
 
 const groups = [
   { name: "Property & tenancy", description: "Property-led routes for landlords, tenants and common tenancy documents.", items: ["Notice to Quit", "Property document review"] },
@@ -13,7 +14,9 @@ const pilotNotice = "/tools/document-builder/intake/notice-to-quit";
 
 export default function DocumentBuilderCataloguePage() {
   return (
-    <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)", padding: "clamp(3rem, 8vw, 6rem) 1.5rem" }}>
+    <>
+      <Nav />
+      <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)", padding: "clamp(3rem, 8vw, 6rem) 1.5rem" }}>
       <div style={{ maxWidth: 1080, margin: "0 auto" }}>
         <Link href="/tools/document-builder" style={{ color: "#8a6420", fontWeight: 700, textDecoration: "none" }}>← Document Builder</Link>
         <span style={{ display: "block", marginTop: "2rem", color: "#8a6420", fontSize: ".72rem", fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase" }}>Choose your route</span>
@@ -48,6 +51,7 @@ export default function DocumentBuilderCataloguePage() {
           <Link href="/booking" style={{ background: "#c9a86a", color: "#10211c", padding: "11px 17px", borderRadius: 9, fontWeight: 700, textDecoration: "none" }}>Book a consultation</Link>
         </section>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

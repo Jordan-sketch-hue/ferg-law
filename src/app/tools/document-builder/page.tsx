@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Nav from "@/components/site/Nav";
 
 const routes = [
   ["Property & tenancy", "Start with a guided Notice to Quit route and keep the next step clear.", "Notice to Quit"],
@@ -9,7 +10,9 @@ const routes = [
 
 export default function DocumentBuilderPage() {
   return (
-    <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)" }}>
+    <>
+      <Nav />
+      <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)" }}>
       <section style={{ background: "#10211c", color: "#fff", padding: "clamp(4rem, 9vw, 7rem) 1.5rem 4rem" }}>
         <div style={{ maxWidth: 1080, margin: "0 auto" }}>
           <span style={{ color: "#c9a86a", fontSize: ".72rem", fontWeight: 700, letterSpacing: ".16em", textTransform: "uppercase" }}>
@@ -45,6 +48,7 @@ export default function DocumentBuilderPage() {
           ))}
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

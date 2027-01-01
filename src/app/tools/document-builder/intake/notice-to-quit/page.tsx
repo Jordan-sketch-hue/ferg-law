@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Nav from "@/components/site/Nav";
 import { useState } from "react";
 
 const questions = [
@@ -40,7 +41,9 @@ export default function NoticeToQuitPage() {
   }
 
   return (
-    <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)", padding: "clamp(3rem, 8vw, 6rem) 1.5rem" }}>
+    <>
+      <Nav />
+      <main style={{ minHeight: "70vh", background: "var(--paper, #f7f3ed)", padding: "clamp(3rem, 8vw, 6rem) 1.5rem" }}>
       <div style={{ maxWidth: 980, margin: "0 auto" }}>
         <Link href="/tools/document-builder/catalogue" style={{ color: "#8a6420", fontWeight: 700, textDecoration: "none" }}>← Document routes</Link>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, .8fr) minmax(0, 1.2fr)", gap: "1rem", marginTop: "2rem" }}>
@@ -66,6 +69,7 @@ export default function NoticeToQuitPage() {
           </section>
         </div>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
