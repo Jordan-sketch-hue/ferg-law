@@ -40,7 +40,7 @@ export default function DocumentBuilderPage() {
               <span style={{ color: "#8a6420", fontSize: ".68rem", fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" }}>Document Studio</span>
               <h3 style={{ color: "#10211c", margin: ".7rem 0 .5rem", fontSize: "1.2rem" }}>{title}</h3>
               <p style={{ color: "#69736d", lineHeight: 1.55, margin: 0 }}>{body}</p>
-              <a href="https://legal-document-studio-worker-preview.jordanmorrisr.workers.dev/catalogue" style={{ display: "inline-block", marginTop: "1rem", color: "#8a6420", fontWeight: 700, textDecoration: "none" }}>{action} →</a>
+              <a href="/tools/document-builder/catalogue" style={{ display: "inline-block", marginTop: "1rem", color: "#8a6420", fontWeight: 700, textDecoration: "none" }}>{action} →</a>
             </article>
           ))}
         </div>
