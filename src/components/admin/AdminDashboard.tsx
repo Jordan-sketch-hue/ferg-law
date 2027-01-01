@@ -437,7 +437,7 @@ export default function AdminDashboard() {
         supabase.rpc("fl_admin_clients", { p_token: tok }),
         supabase.rpc("fl_admin_cms_matters", { p_token: tok }),
         supabase.rpc("fl_admin_get_availability", { p_token: tok }),
-        supabase.rpc("fl_admin_emails", { p_token: tok }).limit(10),
+        supabase.rpc("fl_admin_emails", { p_token: tok }).limit(EMAIL_PAGE),
         supabase.rpc("fl_admin_home_inquiries", { p_token: tok }),
         supabase.rpc("fl_admin_get_recycle_bin", { p_token: tok }),
       ]);
@@ -468,11 +468,21 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  // The page opens with the newest 10 emails; the rest follow in the background.
-  const loadAllEmails = useCallback(async (tok: string) => {
-    const { data } = await createClient().rpc("fl_admin_emails", { p_token: tok });
-    if (data) setEmails(data as InboundEmail[]);
-  }, []);
+  // Only the newest emails are fetched up front; older ones load as the list is scrolled.
+  const [hasOlderEmails, setHasOlderEmails] = useState(true);
+  const loadingEmails = useRef(false);
+  const loadOlderEmails = useCallback(async (all = false) => {
+    if (!token || loadingEmails.current) return;
+    loadingEmails.current = true;
+    const query = createClient().rpc("fl_admin_emails", { p_token: token });
+    const { data } = await (all ? query : query.range(emails.length, emails.length + EMAIL_PAGE - 1));
+    if (data) {
+      const rows = data as InboundEmail[];
+      setEmails(prev => mergeEmails(prev, rows));
+      if (all || rows.length < EMAIL_PAGE) setHasOlderEmails(false);
+    }
+    loadingEmails.current = false;
+  }, [token, emails.length]);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -482,11 +492,11 @@ export default function AdminDashboard() {
       setLeads(res.leads); setAppts(res.appts); setConvos(res.convos);
       setInvites(res.invites); setListings(res.listings);
       setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
-      setEmails(prev => prev.length > res.emails.length ? prev : res.emails); setInquiries(res.inquiries); setBinItems(res.binItems); void loadAllEmails(token);
+      setEmails(prev => mergeEmails(prev, res.emails)); setInquiries(res.inquiries); setBinItems(res.binItems);
       setLoaded(true);
     }
     setLoading(false);
-  }, [token, fetchAll, loadAllEmails]);
+  }, [token, fetchAll]);
 
   useEffect(() => {
     if (!token) return;
@@ -506,13 +516,13 @@ export default function AdminDashboard() {
         setLeads(res.leads); setAppts(res.appts); setConvos(res.convos);
         setInvites(res.invites); setListings(res.listings);
         setClients(res.clients); setMatters(res.matters); setAvailability(res.availability);
-        setEmails(prev => prev.length > res.emails.length ? prev : res.emails); setInquiries(res.inquiries); setBinItems(res.binItems); void loadAllEmails(token);
+        setEmails(prev => mergeEmails(prev, res.emails)); setInquiries(res.inquiries); setBinItems(res.binItems);
         setLoadError(null); setLoaded(true);
       }
       setCmsUnread((unreadRes as { count?: number }).count ?? 0);
     })();
     return () => { cancelled = true; };
-  }, [token, fetchAll, loadAllEmails]);
+  }, [token, fetchAll]);
 
   // Realtime subscription — re-fetch partner/home-pro queues instantly on any change
   useEffect(() => {
@@ -571,8 +581,8 @@ export default function AdminDashboard() {
         const { data } = await supabase.rpc("fl_admin_clients", { p_token: token });
         if (data) setClients(data as Client[]);
       } else if (tab === "email") {
-        const { data } = await supabase.rpc("fl_admin_emails", { p_token: token });
-        if (data) setEmails(data as InboundEmail[]);
+        const { data } = await supabase.rpc("fl_admin_emails", { p_token: token }).limit(EMAIL_PAGE);
+        if (data) setEmails(prev => mergeEmails(prev, data as InboundEmail[]));
       }
     })();
   }, [tab, token]);
@@ -583,8 +593,8 @@ export default function AdminDashboard() {
     const supabase = createClient();
     const poll = setInterval(async () => {
       if (document.hidden) return;
-      const { data } = await supabase.rpc("fl_admin_emails", { p_token: token });
-      if (data) setEmails(data as InboundEmail[]);
+      const { data } = await supabase.rpc("fl_admin_emails", { p_token: token }).limit(EMAIL_PAGE);
+      if (data) setEmails(prev => mergeEmails(prev, data as InboundEmail[]));
     }, 300_000);
     return () => clearInterval(poll);
   }, [tab, token]);
@@ -790,7 +800,7 @@ export default function AdminDashboard() {
     try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
     setLoaded(false); setLoadError(null); setToken(null); setLeads([]); setAppts([]); setConvos([]);
     setInvites([]); setListings([]); setClients([]); setMatters([]); setAvailability([]);
-    setHomePros([]); setHomeListings([]); setEmails([]); setInquiries([]);
+    setHomePros([]); setHomeListings([]); setEmails([]); setHasOlderEmails(true); setInquiries([]);
   }, []);
 
 
@@ -1019,7 +1029,7 @@ export default function AdminDashboard() {
           {tab === "cms" && token && <CmsTab token={token} onUnreadChange={setCmsUnread} />}
           {tab === "calendar" && <CalendarTab appts={appts} token={token ?? ""} onStatus={setApptStatus} onRefresh={() => { if (token) void fetchAll(token); }} />}
           {tab === "chats" && <ChatsTable convos={convos} loading={loading} token={token ?? ""} />}
-          {tab === "email" && token && <EmailTab onAuthExpired={() => { signOut(); setAuthError("Your sign-in is no longer valid. Please sign in again with your email."); }} emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, deleted_at: new Date().toISOString() } : e))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
+          {tab === "email" && token && <EmailTab hasOlder={hasOlderEmails} onLoadOlder={loadOlderEmails} onAuthExpired={() => { signOut(); setAuthError("Your sign-in is no longer valid. Please sign in again with your email."); }} emails={emails} token={token} leads={leads} onMarkRead={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, read: true } : e))} onMarkAllRead={() => setEmails(prev => prev.map(e => ({ ...e, read: true })))} onDelete={(id) => setEmails(prev => prev.map(e => e.id === id ? { ...e, deleted_at: new Date().toISOString() } : e))} onLeadContacted={(id) => { setLeads(prev => prev.map(l => l.id === id ? { ...l, status: "contacted" } : l)); void createClient().rpc("fl_admin_set_lead_status", { p_token: token, p_id: id, p_status: "contacted" }); }} />}
           {tab === "invites" && <InvitesPanel invites={invites} loading={loading} onCreate={createInvite} onDeactivate={deactivateInvite} onDelete={deleteInvite} />}
           {tab === "directory" && <ListingsPanel listings={listings} loading={loading} onStatus={setListingStatus} />}
           {tab === "availability" && <AvailabilityTab availability={availability} onSave={saveAvailability} token={token ?? ""} />}
@@ -3117,7 +3127,15 @@ function SentEmailBody({ body }: { body: string }) {
   );
 }
 
-function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, onLeadContacted, onAuthExpired }: {
+const EMAIL_PAGE = 30;
+function mergeEmails(prev: InboundEmail[], incoming: InboundEmail[]) {
+  const byId = new Map(prev.map(e => [e.id, e]));
+  for (const e of incoming) byId.set(e.id, e);
+  return [...byId.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
+function EmailTab({ emails, hasOlder, onLoadOlder, token, leads, onMarkRead, onMarkAllRead, onDelete, onLeadContacted, onAuthExpired }: {
+  hasOlder: boolean; onLoadOlder: (all?: boolean) => Promise<void>;
   onAuthExpired: () => void;
   emails: InboundEmail[]; token: string; leads: Lead[]; onMarkRead: (id: string) => void; onMarkAllRead: () => void; onDelete: (id: string) => void; onLeadContacted: (leadId: string) => void;
 }) {
@@ -3165,6 +3183,18 @@ function EmailTab({ emails, token, leads, onMarkRead, onMarkAllRead, onDelete, o
   const [syncResult, setSyncResult] = useState<string | null>(null);
   const [mailboxFilter, setMailboxFilter] = useState<"all" | "owen" | "contact">("contact");
   const [searchQuery, setSearchQuery] = useState("");
+  // Search, junk and deleted need the whole mailbox.
+  const needsAll = hasOlder && (!!searchQuery.trim() || pane === "junk" || pane === "deleted");
+  useEffect(() => { if (needsAll) void onLoadOlder(true); }, [needsAll, onLoadOlder]);
+  // Reaching the bottom of the inbox loads the next batch.
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el) return;
+    const seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) void onLoadOlder(); });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [pane, hasOlder, onLoadOlder]);
   const [sentMailboxFilter, setSentMailboxFilter] = useState<"all" | "owen" | "contact">("all");
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -5404,6 +5434,11 @@ function CmsTab({ token, onUnreadChange }: { token: string; onUnreadChange?: (n:
                         ? (wfLabel[activeMatter.workflow_type] || activeMatter.workflow_type.replace(/_/g, " "))
                         : (t || activeMatter.client_name);
                     })()}
+        {pane === "inbox" && hasOlder && (
+          <button ref={moreRef} type="button" onClick={() => void onLoadOlder()} style={{ width: "100%", padding: 14, border: "none", background: "transparent", color: MUTED, fontSize: ".78rem", cursor: "pointer" }}>
+            Load older emails
+          </button>
+        )}
                   </div>
                   <div style={{ fontSize: 12.5, color: MUTED, marginTop: 2 }}>
                     {activeMatter.client_name} · {activeMatter.client_email}
